@@ -173,3 +173,12 @@ Verified in desktop Chrome (this time the automation tab did decode video): pick
 still; cut of a 3.5s range → 3.54s MP4 → new move with main clip + still. Unverified on the
 phone: long camera recording (memory, wake lock), cutting on Android Chrome, and whether
 `ensureDuration` makes a long WebM session scrubbable.
+
+## 2026-11-10 — Session recording is video-only
+
+Recording a session paused SoundCloud on the phone: `getUserMedia` with `audio: true` puts
+the phone in a call-style audio mode, and no web API keeps other apps' playback going while
+a page holds the mic (the native camera app is exempt). Choice was silent in-app recording
+vs. telling the user to record in the camera app and upload; they picked silent. Practice
+clips on move pages still take the mic. Unverified on the phone: whether a video-only
+stream alone also interrupts playback; if it does, the upload route is the fallback.

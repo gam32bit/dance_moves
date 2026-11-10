@@ -14,7 +14,8 @@ stored on the device, so it survives backup/import but doesn't touch the committ
 `stills/`.
 
 **Sessions** is for turning long freestyle recordings into new moves. Record (up to 30
-minutes, screen kept awake) or upload a long clip, then on its page **Mark start** /
+minutes, screen kept awake, video only, so music playing from another app keeps going) or
+upload a long clip from the camera app if you want the sound, then on its page **Mark start** /
 **Mark end** around a move idea and **Cut move**: name it, pick a thumbnail frame, and
 it lands in the gallery with the cut as its clip. Cutting replays the range in real
 time, so it needs Chrome. Sessions delete themselves 7 days after recording and are
