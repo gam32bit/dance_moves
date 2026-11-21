@@ -2,7 +2,8 @@
 
 A local-first PWA for practising and tracking dance moves. Browse your clips in a
 gallery, watch them, track each move's status (Not Started → In Progress →
-Ready), and attach new clips from each practice session. Ready moves sink to the
+Ready), and attach new clips from each practice session. All in-app recording is video only, so music
+playing from another app keeps going. Ready moves sink to the
 bottom of the gallery. Each move has a 5-minute practice timer that chimes when the
 time is up. Swipe left/right on a move to step to the next/previous one in gallery
 order.
@@ -14,11 +15,12 @@ stored on the device, so it survives backup/import but doesn't touch the committ
 `stills/`.
 
 **Sessions** is for turning long freestyle recordings into new moves. Record (up to 30
-minutes, screen kept awake, video only, so music playing from another app keeps going) or
-upload a long clip from the camera app if you want the sound, then on its page **Mark start** /
-**Mark end** around a move idea and **Cut move**: name it, pick a thumbnail frame, and
+minutes, screen kept awake) or upload a long clip from the camera app, then on its page
+**Mark start** / **Mark end** around a move idea (**Jump to last 30s** skips to where the
+good bit usually is) and **Cut move**: name it, pick a thumbnail frame, and
 it lands in the gallery with the cut as its clip. Cutting replays the range in real
-time, so it needs Chrome. Sessions delete themselves 7 days after recording and are
+time, so it needs Chrome. Sessions delete themselves 7 days after recording unless you
+star them (☆) — a starred session is kept until you delete it. Sessions are
 not part of the backup. In-app recordings use a reduced quality (about 11 MB a minute).
 The Sessions page shows how much storage the app is using and warns past 2 GB, when
 it's time to delete sessions you've finished cutting from.

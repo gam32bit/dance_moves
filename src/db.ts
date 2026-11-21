@@ -6,6 +6,8 @@ export class DanceMovesDB extends Dexie {
   moves!: Table<Move, string>;
   clips!: Table<Clip, string>;
   sessions!: Table<Session, string>;
+  /** Starred session ids. Kept off the session row so starring never rewrites its video. */
+  sessionFavorites!: Table<{ id: string }, string>;
   meta!: Table<{ key: string; value: unknown }, string>;
 
   constructor() {
@@ -17,6 +19,9 @@ export class DanceMovesDB extends Dexie {
     });
     this.version(2).stores({
       sessions: 'id, recordedAt',
+    });
+    this.version(3).stores({
+      sessionFavorites: 'id',
     });
   }
 }

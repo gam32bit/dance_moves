@@ -10,6 +10,7 @@ export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export interface SessionSummary {
   id: string;
   recordedAt: number;
+  favorite: boolean;
 }
 
 /**
@@ -19,8 +20,17 @@ export interface SessionSummary {
 export function useSessionList(): SessionSummary[] | undefined {
   return useLiveQuery(async () => {
     const coll = () => db.sessions.orderBy('recordedAt').reverse();
-    const [times, ids] = await Promise.all([coll().keys(), coll().primaryKeys()]);
-    return ids.map((id, i) => ({ id: String(id), recordedAt: Number(times[i]) }));
+    const [times, ids, favs] = await Promise.all([
+      coll().keys(),
+      coll().primaryKeys(),
+      db.sessionFavorites.toCollection().primaryKeys(),
+    ]);
+    const starred = new Set(favs);
+    return ids.map((id, i) => ({
+      id: String(id),
+      recordedAt: Number(times[i]),
+      favorite: starred.has(String(id)),
+    }));
   });
 }
 
@@ -45,15 +55,44 @@ export async function addSession(blob: Blob, source: Session['source']): Promise
 }
 
 export async function deleteSession(id: string): Promise<void> {
-  await db.sessions.delete(id);
+  await db.transaction('rw', db.sessions, db.sessionFavorites, async () => {
+    await db.sessions.delete(id);
+    await db.sessionFavorites.delete(id);
+  });
 }
 
+export function useIsFavorite(id: string | undefined): boolean | undefined {
+  return useLiveQuery(
+    async () => (id ? (await db.sessionFavorites.get(id)) !== undefined : false),
+    [id],
+  );
+}
+
+export async function setFavorite(id: string, favorite: boolean): Promise<void> {
+  if (favorite) await db.sessionFavorites.put({ id });
+  else await db.sessionFavorites.delete(id);
+}
+
+/** Starred sessions are kept until deleted by hand. Keys only — never loads the videos. */
 export async function purgeOldSessions(): Promise<void> {
-  await db.sessions.where('recordedAt').below(Date.now() - SESSION_TTL_MS).delete();
+  await db.transaction('rw', db.sessions, db.sessionFavorites, async () => {
+    const expired = await db.sessions
+      .where('recordedAt')
+      .below(Date.now() - SESSION_TTL_MS)
+      .primaryKeys();
+    const starred = new Set(await db.sessionFavorites.toCollection().primaryKeys());
+    await db.sessions.bulkDelete(expired.filter((id) => !starred.has(id)));
+  });
 }
 
 export function daysLeft(recordedAt: number): number {
   return Math.max(0, Math.ceil((recordedAt + SESSION_TTL_MS - Date.now()) / 86_400_000));
+}
+
+export function retentionLabel(recordedAt: number, favorite: boolean): string {
+  if (favorite) return 'starred · kept';
+  const left = daysLeft(recordedAt);
+  return left <= 1 ? 'deletes within a day' : `deletes in ${left} days`;
 }
 
 /**

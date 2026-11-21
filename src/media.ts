@@ -58,7 +58,7 @@ export function canCut(): boolean {
 }
 
 function recorderMime(): string | undefined {
-  return ['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find((m) =>
+  return ['video/mp4', 'video/webm;codecs=vp8', 'video/webm'].find((m) =>
     MediaRecorder.isTypeSupported(m),
   );
 }
@@ -89,7 +89,8 @@ export async function cutSegment(
   if (stream.getVideoTracks().length === 0) await once(stream, 'addtrack', 5_000);
 
   const mime = recorderMime();
-  const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  // Video only — moves don't keep sound, even when the session has it.
+  const rec = new MediaRecorder(new MediaStream(stream.getVideoTracks()), mime ? { mimeType: mime } : undefined);
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => {
     if (e.data.size) chunks.push(e.data);

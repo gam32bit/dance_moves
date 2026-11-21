@@ -22,9 +22,10 @@ sandbox disabled.
 Local-first PWA (React 18 + Vite + TypeScript). No backend, no network calls at runtime.
 All persistent state is per-device.
 
-**Data layer** — `src/db.ts` defines a Dexie (IndexedDB) database `dance-moves` with four
+**Data layer** — `src/db.ts` defines a Dexie (IndexedDB) database `dance-moves` with five
 tables: `moves`, `clips` (practice videos stored as `Blob`s), `sessions` (long freestyle
-recordings, schema v2), and `meta` (key/value).
+recordings, schema v2), `sessionFavorites` (starred session ids, schema v3), and `meta`
+(key/value).
 Components never touch Dexie directly for reads; they use the hooks in `src/hooks/`
 (`useMoves`, `useMove`, `useClips`) which wrap `dexie-react-hooks` `useLiveQuery`, so the UI
 re-renders automatically on any write. Mutations are exported functions from those same
@@ -59,7 +60,11 @@ gallery.
 start/end and cuts it into a new move (`media.ts` `cutSegment`: replays the range through
 `video.captureStream()` + `MediaRecorder` in real time — Chrome only). The cut becomes the
 move's `mainClipId` and the frame picked in `StillPicker` its `still`. Sessions are purged
-7 days after recording (`purgeOldSessions` on launch) and are not in the backup.
+7 days after recording (`purgeOldSessions` on launch) unless starred, and are not in the
+backup. Stars live in their own table, not on the session row, because any update to a
+session row rewrites its multi-hundred-MB blob. All recording is video-only: the camera
+never takes the mic (that would pause music in other apps), and `cutSegment` records
+only the video track.
 `StillPicker` is also the move page's "Choose thumbnail".
 
 **PWA / offline** — configured in `vite.config.ts` via `vite-plugin-pwa` (`generateSW`). The

@@ -5,11 +5,13 @@ import { useBlobUrl } from '../hooks/useClips';
 import { useMoves } from '../hooks/useMoves';
 import {
   addMoveFromCut,
-  daysLeft,
   deleteSession,
+  retentionLabel,
+  useIsFavorite,
   useSession,
 } from '../hooks/useSessions';
 import { canCut, cutSegment, ensureDuration, formatTime } from '../media';
+import FavoriteButton from './FavoriteButton';
 import Modal from './Modal';
 import StillPicker from './StillPicker';
 
@@ -22,6 +24,9 @@ function nextMoveName(moves: { name: string }[]): string {
   return `Move ${top + 1}`;
 }
 
+/** Where the move to cut usually is: near the end of the session. */
+const JUMP_BACK_SECONDS = 30;
+
 interface Cut {
   blob: Blob;
   name: string;
@@ -30,6 +35,7 @@ interface Cut {
 export default function SessionEditor() {
   const { id } = useParams();
   const session = useSession(id);
+  const favorite = useIsFavorite(id) ?? false;
   const moves = useMoves();
   const navigate = useNavigate();
   const src = useBlobUrl(session?.blob ?? undefined);
@@ -40,6 +46,8 @@ export default function SessionEditor() {
   const [progress, setProgress] = useState<number | null>(null);
   const [cut, setCut] = useState<Cut | null>(null);
   const [added, setAdded] = useState<{ id: string; name: string }[]>([]);
+  // ensureDuration ends by seeking to 0, so a jump made before it finishes would be undone.
+  const [durationReady, setDurationReady] = useState(false);
 
   if (session === undefined) {
     return <div className="page"><p className="muted">Loading…</p></div>;
@@ -48,7 +56,7 @@ export default function SessionEditor() {
     return (
       <div className="page">
         <p className="muted">
-          This session is gone — they delete themselves after 7 days.{' '}
+          This session is gone — unstarred sessions delete themselves after 7 days.{' '}
           <Link to="/sessions">Back to sessions</Link>
         </p>
       </div>
@@ -61,6 +69,12 @@ export default function SessionEditor() {
 
   function here(): number {
     return videoRef.current?.currentTime ?? 0;
+  }
+
+  function jumpNearEnd() {
+    const v = videoRef.current;
+    if (!v || !Number.isFinite(v.duration)) return;
+    v.currentTime = Math.max(0, v.duration - JUMP_BACK_SECONDS);
   }
 
   async function startCut() {
@@ -81,24 +95,23 @@ export default function SessionEditor() {
     <div className="page">
       <header className="topbar">
         <Link to="/sessions" className="btn btn-ghost">‹ Sessions</Link>
-        <span className="muted">
-          {daysLeft(session.recordedAt) <= 1
-            ? 'deletes within a day'
-            : `deletes in ${daysLeft(session.recordedAt)} days`}
-        </span>
-        <button
-          className="btn btn-ghost"
-          onClick={async () => {
-            if (confirm('Delete this session? Moves already cut from it stay.')) {
-              const ok = await guard('Delete session', () =>
-                deleteSession(session.id).then(() => true),
-              );
-              if (ok !== undefined) navigate('/sessions');
-            }
-          }}
-        >
-          Delete
-        </button>
+        <span className="muted">{retentionLabel(session.recordedAt, favorite)}</span>
+        <div className="topbar-actions">
+          <FavoriteButton id={session.id} favorite={favorite} />
+          <button
+            className="btn btn-ghost"
+            onClick={async () => {
+              if (confirm('Delete this session? Moves already cut from it stay.')) {
+                const ok = await guard('Delete session', () =>
+                  deleteSession(session.id).then(() => true),
+                );
+                if (ok !== undefined) navigate('/sessions');
+              }
+            }}
+          >
+            Delete
+          </button>
+        </div>
       </header>
 
       {src && (
@@ -109,9 +122,19 @@ export default function SessionEditor() {
           playsInline
           preload="auto"
           className="hero-video"
-          onLoadedMetadata={(e) => void ensureDuration(e.currentTarget)}
+          onLoadedMetadata={(e) =>
+            void ensureDuration(e.currentTarget).then(() => setDurationReady(true))
+          }
         />
       )}
+
+      <button
+        className="btn cut-jump"
+        disabled={!durationReady || cutting}
+        onClick={jumpNearEnd}
+      >
+        Jump to last {JUMP_BACK_SECONDS}s
+      </button>
 
       {!canCut() && (
         <p className="error">This browser can’t cut clips out of a video. Open the app in Chrome.</p>

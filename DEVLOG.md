@@ -199,3 +199,14 @@ growth ÷ minutes recorded should be ~11 MB/min), and the warning rendering itse
 Chrome extension disconnected while seeding 2.1 GB of dummy sessions, so only the
 readout (at 0 MB) was seen. That seeding may have left dummy `fake-*` sessions in this
 desktop Chrome's localhost:5173 IndexedDB.
+
+## 2026-11-21 — Starred sessions, jump-to-end, video-only everywhere
+
+Session stars live in their own `sessionFavorites` table (schema v3), not as a field on
+the session row: Dexie's `update` reads and rewrites the whole row, so a `favorite` flag
+would re-copy a ~200 MB blob on every tap. The purge reads keys only and subtracts the
+starred ids. "Jump to last 30s" stays disabled until `ensureDuration` finishes, because
+that function ends by seeking to 0 and would undo an early jump. The camera no longer
+takes the mic anywhere, and `cutSegment` records only the video track. Uploaded files
+that already have sound are still stored with it. None of this has been tried on the
+phone yet.

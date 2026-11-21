@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatBytes, storageDiagnostics, storageEstimate } from '../db';
 import { describeError, guard, reportError, withTimeout } from '../errors';
-import { addSession, daysLeft, deleteSession, useSessionList } from '../hooks/useSessions';
+import { addSession, deleteSession, retentionLabel, useSessionList } from '../hooks/useSessions';
 import ClipRecorder from './ClipRecorder';
+import FavoriteButton from './FavoriteButton';
 import Modal from './Modal';
 
 /** A long freestyle can run a while; this stops one left recording in a bag. */
@@ -69,7 +70,7 @@ export default function Sessions() {
       <h1 className="page-title">Sessions</h1>
       <p className="muted">
         Record a long freestyle, then cut the moves you like out of it into the gallery.
-        Sessions delete themselves after 7 days.
+        Sessions delete themselves after 7 days unless you star them.
       </p>
 
       {storage && (
@@ -84,37 +85,33 @@ export default function Sessions() {
       {sessions?.length === 0 && <p className="muted">No sessions yet.</p>}
 
       <ul className="session-list">
-        {sessions?.map((s) => {
-          const left = daysLeft(s.recordedAt);
-          return (
-            <li key={s.id} className="session-row">
-              <Link to={`/session/${s.id}`} className="session-link">
-                <span>
-                  {new Date(s.recordedAt).toLocaleString(undefined, {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
-                </span>
-                <span className="muted">
-                  {left <= 1 ? 'deletes within a day' : `deletes in ${left} days`}
-                </span>
-              </Link>
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => {
-                  if (confirm('Delete this session? Moves already cut from it stay.')) {
-                    void guard('Delete session', () => deleteSession(s.id));
-                  }
-                }}
-              >
-                Delete
-              </button>
-            </li>
-          );
-        })}
+        {sessions?.map((s) => (
+          <li key={s.id} className="session-row">
+            <Link to={`/session/${s.id}`} className="session-link">
+              <span>
+                {new Date(s.recordedAt).toLocaleString(undefined, {
+                  weekday: 'short',
+                  month: 'short',
+                  day: 'numeric',
+                  hour: 'numeric',
+                  minute: '2-digit',
+                })}
+              </span>
+              <span className="muted">{retentionLabel(s.recordedAt, s.favorite)}</span>
+            </Link>
+            <FavoriteButton id={s.id} favorite={s.favorite} />
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                if (confirm('Delete this session? Moves already cut from it stay.')) {
+                  void guard('Delete session', () => deleteSession(s.id));
+                }
+              }}
+            >
+              Delete
+            </button>
+          </li>
+        ))}
       </ul>
 
       {adding && (
@@ -124,7 +121,6 @@ export default function Sessions() {
             saving={saving}
             maxSeconds={SESSION_MAX_SECONDS}
             uploadOpensCamera={false}
-            audio={false}
             videoBitsPerSecond={SESSION_BITRATE}
           />
         </Modal>

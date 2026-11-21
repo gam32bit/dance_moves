@@ -16,7 +16,6 @@ export default function ClipRecorder({
   saving = false,
   maxSeconds = DEFAULT_MAX_SECONDS,
   uploadOpensCamera = true,
-  audio = true,
   videoBitsPerSecond,
 }: {
   onCapture: (blob: Blob, source: 'recorded' | 'uploaded') => void;
@@ -24,8 +23,6 @@ export default function ClipRecorder({
   maxSeconds?: number;
   /** Whether Upload jumps straight to the phone camera instead of the file picker. */
   uploadOpensCamera?: boolean;
-  /** Taking the mic pauses music playing in other apps (e.g. SoundCloud). */
-  audio?: boolean;
   /** Recording quality; unset lets the browser choose. */
   videoBitsPerSecond?: number;
 }) {
@@ -43,8 +40,9 @@ export default function ClipRecorder({
     if (tab !== 'record') return;
     let active = true;
     let acquired: MediaStream | null = null;
+    // Video only: taking the mic pauses music playing in other apps (e.g. SoundCloud).
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: 'user' }, audio })
+      .getUserMedia({ video: { facingMode: 'user' }, audio: false })
       .then((s) => {
         acquired = s;
         if (!active) {
@@ -60,7 +58,7 @@ export default function ClipRecorder({
       acquired?.getTracks().forEach((t) => t.stop());
       setStream(null);
     };
-  }, [tab, audio]);
+  }, [tab]);
 
   // Tick the elapsed counter and stop automatically at the cap.
   useEffect(() => {
