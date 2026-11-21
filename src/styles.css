@@ -324,6 +324,7 @@ html, body {
 
 /* sessions */
 .page-title { font-size: 1.4rem; margin: 0 0 4px; }
+.storage-warning { color: var(--danger); border: 1px solid var(--danger); border-radius: var(--radius); padding: 8px 12px; }
 .session-list { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; gap: 8px; }
 .session-row { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: var(--radius); padding: 4px 6px 4px 0; }
 .session-link { flex: 1; display: flex; flex-direction: column; padding: 10px 14px; color: var(--text); text-decoration: none; }

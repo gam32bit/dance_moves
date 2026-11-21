@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { storageDiagnostics } from '../db';
+import { formatBytes, storageDiagnostics, storageEstimate } from '../db';
 import { describeError, guard, reportError, withTimeout } from '../errors';
 import { addSession, daysLeft, deleteSession, useSessionList } from '../hooks/useSessions';
 import ClipRecorder from './ClipRecorder';
@@ -12,10 +12,38 @@ const SESSION_MAX_SECONDS = 30 * 60;
 /** Writing a several-hundred-MB recording to disk takes longer than a short clip. */
 const SAVE_TIMEOUT_MS = 120_000;
 
+/**
+ * Sessions are only a source to cut from, so they don't need full quality.
+ * About 11 MB a minute, so a 20-minute session is roughly 225 MB.
+ */
+const SESSION_BITRATE = 1_500_000;
+
+/**
+ * The session list got slow on the phone after about a dozen long recordings
+ * (several GB). Warn well before that, or when the device itself is nearly full.
+ */
+const STORAGE_WARN_BYTES = 2e9;
+const STORAGE_WARN_FRACTION = 0.8;
+
 export default function Sessions() {
   const sessions = useSessionList();
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
+
+  // Kept apart from the list query so the list never waits on it. Re-runs
+  // whenever a session is added or deleted.
+  useEffect(() => {
+    let live = true;
+    void storageEstimate().then((est) => live && setStorage(est));
+    return () => {
+      live = false;
+    };
+  }, [sessions]);
+
+  const storageFull =
+    storage !== null &&
+    (storage.usage >= STORAGE_WARN_BYTES || storage.usage >= storage.quota * STORAGE_WARN_FRACTION);
 
   async function handleCapture(blob: Blob, source: 'recorded' | 'uploaded') {
     if (blob.size === 0) return;
@@ -43,6 +71,14 @@ export default function Sessions() {
         Record a long freestyle, then cut the moves you like out of it into the gallery.
         Sessions delete themselves after 7 days.
       </p>
+
+      {storage && (
+        <p className={storageFull ? 'storage-warning' : 'muted'}>
+          This app is using {formatBytes(storage.usage)} on this phone.
+          {storageFull &&
+            ' That’s getting full, which can make the app slow — delete sessions you’ve finished cutting from.'}
+        </p>
+      )}
 
       {sessions === undefined && <p className="muted">Loading…</p>}
       {sessions?.length === 0 && <p className="muted">No sessions yet.</p>}
@@ -89,6 +125,7 @@ export default function Sessions() {
             maxSeconds={SESSION_MAX_SECONDS}
             uploadOpensCamera={false}
             audio={false}
+            videoBitsPerSecond={SESSION_BITRATE}
           />
         </Modal>
       )}

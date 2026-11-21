@@ -17,6 +17,7 @@ export default function ClipRecorder({
   maxSeconds = DEFAULT_MAX_SECONDS,
   uploadOpensCamera = true,
   audio = true,
+  videoBitsPerSecond,
 }: {
   onCapture: (blob: Blob, source: 'recorded' | 'uploaded') => void;
   saving?: boolean;
@@ -25,6 +26,8 @@ export default function ClipRecorder({
   uploadOpensCamera?: boolean;
   /** Taking the mic pauses music playing in other apps (e.g. SoundCloud). */
   audio?: boolean;
+  /** Recording quality; unset lets the browser choose. */
+  videoBitsPerSecond?: number;
 }) {
   const [tab, setTab] = useState<'record' | 'upload'>('record');
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -106,7 +109,7 @@ export default function ClipRecorder({
     const mime = MediaRecorder.isTypeSupported('video/mp4')
       ? 'video/mp4'
       : 'video/webm';
-    const rec = new MediaRecorder(stream, { mimeType: mime });
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond });
     rec.ondataavailable = (e) => e.data.size && chunksRef.current.push(e.data);
     rec.onerror = () => setError('Recording failed. Try again.');
     rec.onstop = () => {

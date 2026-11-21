@@ -182,3 +182,20 @@ a page holds the mic (the native camera app is exempt). Choice was silent in-app
 vs. telling the user to record in the camera app and upload; they picked silent. Practice
 clips on move pages still take the mic. Unverified on the phone: whether a video-only
 stream alone also interrupts playback; if it does, the upload route is the fallback.
+
+## 2026-11-21 — Storage readout and lower-quality sessions
+
+The session list got slow on the phone after about a dozen 10–20 minute recordings and
+recovered once old ones were deleted. The list query was already keys-only and can't
+scale with session count, so the working theory is storage pressure: unset MediaRecorder
+bitrate × a week of long sessions ≈ several GB. That theory is unconfirmed — hence a
+readout on the Sessions page rather than a guessed fix. It shows the whole origin's
+`storage.estimate()`, not a per-session sum, to avoid loading session rows or adding a
+size field + schema bump. Warning thresholds (2 GB, or 80% of quota) are a judgement call;
+quota alone would never fire on a phone. Session recordings now request 1.5 Mbps.
+
+Unverified: whether the phone's encoder honours `videoBitsPerSecond` (check: storage
+growth ÷ minutes recorded should be ~11 MB/min), and the warning rendering itself — the
+Chrome extension disconnected while seeding 2.1 GB of dummy sessions, so only the
+readout (at 0 MB) was seen. That seeding may have left dummy `fake-*` sessions in this
+desktop Chrome's localhost:5173 IndexedDB.

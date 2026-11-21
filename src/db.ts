@@ -62,16 +62,29 @@ db.on('blocked', () => {
  */
 export async function storageDiagnostics(): Promise<string> {
   const parts = [`db ${db.isOpen() ? 'open' : 'closed'}`];
+  const est = await storageEstimate();
+  if (est) {
+    const mb = (n: number) => Math.round(n / 1e6);
+    parts.push(`storage ${mb(est.usage)}MB used of ${mb(est.quota)}MB`);
+  }
+  return parts.join(', ');
+}
+
+/** Bytes this app is using on the device, or null where the browser won't say. */
+export async function storageEstimate(): Promise<{ usage: number; quota: number } | null> {
   try {
     const est = await navigator.storage?.estimate?.();
     if (est && est.usage != null && est.quota != null) {
-      const mb = (n: number) => Math.round(n / 1e6);
-      parts.push(`storage ${mb(est.usage)}MB used of ${mb(est.quota)}MB`);
+      return { usage: est.usage, quota: est.quota };
     }
   } catch {
     // estimate() is optional and may throw in private browsing.
   }
-  return parts.join(', ');
+  return null;
+}
+
+export function formatBytes(n: number): string {
+  return n < 1e9 ? `${Math.round(n / 1e6)} MB` : `${(n / 1e9).toFixed(1)} GB`;
 }
 
 export const uid = () =>

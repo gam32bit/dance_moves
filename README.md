@@ -19,7 +19,9 @@ upload a long clip from the camera app if you want the sound, then on its page *
 **Mark end** around a move idea and **Cut move**: name it, pick a thumbnail frame, and
 it lands in the gallery with the cut as its clip. Cutting replays the range in real
 time, so it needs Chrome. Sessions delete themselves 7 days after recording and are
-not part of the backup.
+not part of the backup. In-app recordings use a reduced quality (about 11 MB a minute).
+The Sessions page shows how much storage the app is using and warns past 2 GB, when
+it's time to delete sessions you've finished cutting from.
 
 **Battle round** mode is a second screen for freestyle practice: a 3-minute round
 timer plus a grid of the moves you've marked Ready. Tap a move's thumbnail once
