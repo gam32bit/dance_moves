@@ -1,5 +1,12 @@
 # Devlog
 
+## Now
+_Updated 2026-11-22_
+
+- **Works:** The gallery, status tracking, the practice timer, cutting sessions into moves, and backup.
+- **Half-done:** The Nov 21 changes (starred sessions, jump to last 30s, video-only recording) haven't been tried on the phone. The storage-pressure theory and whether the phone honours the 1.5 Mbps bitrate are unverified. Dummy `fake-*` sessions may be left in desktop Chrome's localhost IndexedDB.
+- **Next:** Try the Nov 21 features on the phone. Run `npm run check` before calling a change done.
+
 ## 2026-08-29 — project started
 
 A local-first PWA to train for an upcoming dance event: browse a gallery of old dance-move
@@ -210,3 +217,12 @@ that function ends by seeking to 0 and would undo an early jump. The camera no l
 takes the mic anywhere, and `cutSegment` records only the video track. Uploaded files
 that already have sound are still stored with it. None of this has been tried on the
 phone yet.
+
+## 2026-11-22 — Smoke check on the built app
+
+`npm run check` builds, then `scripts/smoke.mjs` confirms dist/ is complete.
+That means the page's assets, the manifest and icons, the service worker, and
+every clip and poster in `clips/index.json`. It was chosen over unit tests
+because the bugs that have cost time here were phone-only (camera, storage,
+audio), which no local test reaches. A missing file is the one phone failure
+this machine can catch. Confirmed it fails when a clip is removed.

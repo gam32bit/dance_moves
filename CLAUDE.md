@@ -9,10 +9,15 @@ npm run dev             # Vite dev server on http://localhost:5173
 npm run build           # tsc --noEmit, then vite build -> dist/
 npm run preview         # serve the production build (test service worker / offline)
 npm run prepare:clips   # regenerate public/clips/ from "Dance Moves/" (needs ffmpeg + ffprobe)
+npm run check           # build (type check included), then scripts/smoke.mjs on dist/
 ```
 
-No test suite or linter is configured. Type errors are the main correctness gate — run
-`npx tsc --noEmit`. For a subpath deploy (e.g. GitHub Pages): `VITE_BASE=/dance_moves/ npm run build`.
+**Run `npm run check` before saying a change is done.** It fails on type errors,
+and `scripts/smoke.mjs` then confirms that dist/ is complete: the page's own
+assets, the manifest and its icons, the service worker, and every clip and poster
+in `clips/index.json`. It does not cover behaviour on the phone (camera, audio,
+screen lock, storage), which still needs the user to check on the device. Say so
+when a change touches those. There is no unit-test suite. For a subpath deploy (e.g. GitHub Pages): `VITE_BASE=/dance_moves/ npm run build`.
 
 Note: in a sandboxed shell the dev server may fail to bind localhost — run it with the
 sandbox disabled.

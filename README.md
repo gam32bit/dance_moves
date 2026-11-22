@@ -50,6 +50,7 @@ npm run dev             # http://localhost:5173
 ```bash
 npm run build           # -> dist/  (static; deploy to any host)
 npm run preview         # test the production build + service worker locally
+npm run check           # build, then confirm every page asset, icon, clip and poster exists
 ```
 
 For GitHub Pages under a subpath, build with `VITE_BASE=/dance_moves/ npm run build`.

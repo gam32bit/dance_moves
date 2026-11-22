@@ -7,7 +7,8 @@
     "prepare:clips": "node scripts/prepare-clips.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check": "npm run build && node scripts/smoke.mjs"
   },
   "dependencies": {
     "dexie": "^4.0.10",
