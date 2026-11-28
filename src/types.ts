@@ -56,3 +56,17 @@ export interface Session {
   recordedAt: number;
   source: 'recorded' | 'uploaded';
 }
+
+export type ActivityKind = 'clip' | 'session' | 'battle';
+
+/**
+ * One practice event, for the Progress calendar. Kept apart from the clips and
+ * sessions themselves so the history survives deleting a clip or a session
+ * expiring. `clip` means a practice clip saved on a move page — not one cut from
+ * a session, which is freestyle.
+ */
+export interface Activity {
+  id: string;
+  kind: ActivityKind;
+  at: number;
+}

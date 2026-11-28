@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { posterUrl } from '../App';
 import { useMoves } from '../hooks/useMoves';
 import { useStalled } from '../hooks/useStalled';
 import { formatCountdown, useCountdown } from '../hooks/useCountdown';
+import { logBattleRound } from '../hooks/useActivity';
+import { guard } from '../errors';
 import type { Move } from '../types';
 
 const ROUND_MS = 3 * 60 * 1000;
@@ -37,6 +39,11 @@ export default function BattleRound() {
   const moves = useMoves();
   const stalled = useStalled(moves === undefined);
   const { remaining, running, done, start, cancel } = useCountdown(ROUND_MS);
+
+  // A round counts on the Progress page only if the timer ran out, not if it was stopped.
+  useEffect(() => {
+    if (done) void guard('Log battle round', logBattleRound);
+  }, [done]);
 
   // Session state only — a reload, or a trip back to the gallery, starts fresh.
   const [hitIds, setHitIds] = useState<string[]>([]);

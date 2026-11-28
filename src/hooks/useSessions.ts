@@ -3,6 +3,7 @@ import { db, uid } from '../db';
 import type { Session } from '../types';
 import { createMove, updateMove } from './useMoves';
 import { addClip } from './useClips';
+import { CUT_CLIP_NOTE, sessionActivity } from './useActivity';
 
 /** Sessions delete themselves this long after they were recorded. */
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -44,12 +45,17 @@ export function useSession(id: string | undefined): Session | null | undefined {
 
 export async function addSession(blob: Blob, source: Session['source']): Promise<string> {
   const id = uid();
-  await db.sessions.add({
-    id,
-    blob,
-    mime: blob.type || 'video/mp4',
-    recordedAt: Date.now(),
-    source,
+  const recordedAt = Date.now();
+  // Logged with the session, since the session itself is deleted after a week.
+  await db.transaction('rw', db.sessions, db.activity, async () => {
+    await db.sessions.add({
+      id,
+      blob,
+      mime: blob.type || 'video/mp4',
+      recordedAt,
+      source,
+    });
+    await db.activity.put(sessionActivity(id, recordedAt));
   });
   return id;
 }
@@ -103,7 +109,7 @@ export function retentionLabel(recordedAt: number, favorite: boolean): string {
 export async function addMoveFromCut(name: string, blob: Blob, still: string): Promise<string> {
   return db.transaction('rw', db.moves, db.clips, async () => {
     const moveId = await createMove(name);
-    const clipId = await addClip(moveId, blob, 'recorded', 'Cut from a session');
+    const clipId = await addClip(moveId, blob, 'recorded', CUT_CLIP_NOTE);
     await updateMove(moveId, { mainClipId: clipId, still });
     return moveId;
   });

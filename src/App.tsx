@@ -7,6 +7,8 @@ import MoveDetail from './components/MoveDetail';
 import BattleRound from './components/BattleRound';
 import Sessions from './components/Sessions';
 import SessionEditor from './components/SessionEditor';
+import Progress from './components/Progress';
+import { backfillActivity } from './hooks/useActivity';
 import { purgeOldSessions } from './hooks/useSessions';
 import ErrorToasts from './components/ErrorToasts';
 import type { Move } from './types';
@@ -33,7 +35,10 @@ export default function App() {
     void guard('Set up library', () => seedIfNeeded(BASE_URL)).finally(() =>
       setReady(true),
     );
-    void guard('Clear old sessions', () => purgeOldSessions());
+    // Backfill first: it reads the sessions the purge is about to delete.
+    void guard('Fill in practice history', () => backfillActivity()).finally(() =>
+      guard('Clear old sessions', () => purgeOldSessions()),
+    );
   }, []);
 
   if (!ready) {
@@ -48,6 +53,7 @@ export default function App() {
         <Route path="/battle" element={<BattleRound />} />
         <Route path="/sessions" element={<Sessions />} />
         <Route path="/session/:id" element={<SessionEditor />} />
+        <Route path="/progress" element={<Progress />} />
       </Routes>
       <ErrorToasts />
     </>

@@ -1,5 +1,6 @@
 import { db } from './db';
-import type { Clip, Move } from './types';
+import type { Activity, Clip, Move } from './types';
+import { CUT_CLIP_NOTE, clipActivity } from './hooks/useActivity';
 
 interface BackupFile {
   format: 'dance-moves-backup';
@@ -7,6 +8,8 @@ interface BackupFile {
   exportedAt: string;
   moves: Move[];
   clips: Array<Omit<Clip, 'blob'> & { blobBase64: string }>;
+  /** Progress history. Absent in backups made before the Progress page. */
+  activity?: Activity[];
 }
 
 function blobToBase64(blob: Blob): Promise<string> {
@@ -27,6 +30,7 @@ function base64ToBlob(b64: string, mime: string): Blob {
 
 export async function exportBackup(): Promise<void> {
   const moves = await db.moves.toArray();
+  const activity = await db.activity.toArray();
   const ids = await db.clips.orderBy('recordedAt').primaryKeys();
 
   // Assembled as Blob parts rather than one JSON.stringify of everything: a few
@@ -36,7 +40,9 @@ export async function exportBackup(): Promise<void> {
   const parts: BlobPart[] = [
     `{"format":"dance-moves-backup","version":1,"exportedAt":${JSON.stringify(
       new Date().toISOString(),
-    )},"moves":${JSON.stringify(moves)},"clips":[`,
+    )},"moves":${JSON.stringify(moves)},"activity":${JSON.stringify(
+      activity,
+    )},"clips":[`,
   ];
 
   let first = true;
@@ -68,10 +74,16 @@ export async function importBackup(file: File): Promise<void> {
     ...rest,
     blob: base64ToBlob(blobBase64, rest.mime),
   }));
-  await db.transaction('rw', db.moves, db.clips, async () => {
+  // History is merged rather than replaced: it records what happened, so
+  // nothing on this device should vanish because an older backup lacked it.
+  const activity =
+    data.activity ??
+    clips.filter((c) => c.note !== CUT_CLIP_NOTE).map((c) => clipActivity(c.id, c.recordedAt));
+  await db.transaction('rw', db.moves, db.clips, db.activity, async () => {
     await db.moves.clear();
     await db.clips.clear();
     await db.moves.bulkAdd(data.moves);
     await db.clips.bulkAdd(clips);
+    await db.activity.bulkPut(activity);
   });
 }

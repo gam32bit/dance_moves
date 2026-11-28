@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { reportError } from './errors';
-import type { Clip, Move, Session } from './types';
+import type { Activity, Clip, Move, Session } from './types';
 
 export class DanceMovesDB extends Dexie {
   moves!: Table<Move, string>;
@@ -9,6 +9,8 @@ export class DanceMovesDB extends Dexie {
   /** Starred session ids. Kept off the session row so starring never rewrites its video. */
   sessionFavorites!: Table<{ id: string }, string>;
   meta!: Table<{ key: string; value: unknown }, string>;
+  /** Practice log behind the Progress page. */
+  activity!: Table<Activity, string>;
 
   constructor() {
     super('dance-moves');
@@ -22,6 +24,9 @@ export class DanceMovesDB extends Dexie {
     });
     this.version(3).stores({
       sessionFavorites: 'id',
+    });
+    this.version(4).stores({
+      activity: 'id, at',
     });
   }
 }

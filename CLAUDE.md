@@ -27,10 +27,10 @@ sandbox disabled.
 Local-first PWA (React 18 + Vite + TypeScript). No backend, no network calls at runtime.
 All persistent state is per-device.
 
-**Data layer** — `src/db.ts` defines a Dexie (IndexedDB) database `dance-moves` with five
+**Data layer** — `src/db.ts` defines a Dexie (IndexedDB) database `dance-moves` with six
 tables: `moves`, `clips` (practice videos stored as `Blob`s), `sessions` (long freestyle
-recordings, schema v2), `sessionFavorites` (starred session ids, schema v3), and `meta`
-(key/value).
+recordings, schema v2), `sessionFavorites` (starred session ids, schema v3), `activity`
+(practice log for the Progress page, schema v4), and `meta` (key/value).
 Components never touch Dexie directly for reads; they use the hooks in `src/hooks/`
 (`useMoves`, `useMove`, `useClips`) which wrap `dexie-react-hooks` `useLiveQuery`, so the UI
 re-renders automatically on any write. Mutations are exported functions from those same
@@ -72,17 +72,30 @@ never takes the mic (that would pause music in other apps), and `cutSegment` rec
 only the video track.
 `StillPicker` is also the move page's "Choose thumbnail".
 
+**Progress** — `/progress` is a month calendar with one dot per day, split into equal
+slices for training clips (blue), sessions (red) and battle rounds (yellow), each shaded
+by that day's count (1 / 2–3 / 4+). It reads only the `activity` table, never clips or
+sessions, so history outlives deleted clips and purged sessions. Entries are written
+where the thing happens: `addPracticeClip` (move page, new-move dialog), `addSession`,
+and `BattleRound` when the round timer runs out (not when stopped). Clips cut from a
+session use plain `addClip` and are not logged — they are freestyle. A new way to add a
+training clip or session must log too, or it won't show. `backfillActivity` seeds the
+log once per device from existing clips and sessions, recognising cut clips by their
+note `CUT_CLIP_NOTE`; changing that string breaks the exclusion for older clips.
+
 **PWA / offline** — configured in `vite.config.ts` via `vite-plugin-pwa` (`generateSW`). The
 app shell is precached; `/clips/*.mp4` are deliberately excluded and instead runtime-cached
 (`CacheFirst`, cache name `clip-videos`), so a clip is available offline once it has been
 played.
 
 **Routing** — `HashRouter`: `/` (`Gallery`), `/move/:id` (`MoveDetail`), `/battle`,
-`/sessions`, `/session/:id`.
+`/sessions`, `/session/:id`, `/progress`.
 Hash routing is intentional so the app works when opened from `file://` or a static host
 without server rewrites.
 
-**Backup** — `src/backup.ts` export/import a single JSON file (clip blobs base64-encoded).
+**Backup** — `src/backup.ts` export/import a single JSON file (clip blobs base64-encoded,
+plus the `activity` log). Import replaces moves and clips but merges the log; an older
+backup without `activity` gets entries rebuilt from its clips.
 This is the only way to move data between devices, since storage is local-only.
 
 `import.meta.env.BASE_URL` (re-exported as `BASE_URL` from `src/App.tsx`) must be prefixed

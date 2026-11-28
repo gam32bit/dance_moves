@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createMove } from '../hooks/useMoves';
-import { addClip } from '../hooks/useClips';
+import { addPracticeClip } from '../hooks/useClips';
 import ClipRecorder from './ClipRecorder';
 import Modal from './Modal';
 
@@ -13,7 +13,7 @@ export default function NewMoveDialog({ onClose }: { onClose: () => void }) {
   async function handleCapture(blob: Blob, source: 'recorded' | 'uploaded') {
     setSaving(true);
     const id = await createMove(name);
-    await addClip(id, blob, source, 'First idea');
+    await addPracticeClip(id, blob, source, 'First idea');
     onClose();
     navigate(`/move/${id}`);
   }

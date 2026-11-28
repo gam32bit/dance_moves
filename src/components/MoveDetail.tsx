@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BASE_URL, clipUrl, posterUrl } from '../App';
 import { storageDiagnostics } from '../db';
 import { deleteMove, updateMove, useMove, useMoves } from '../hooks/useMoves';
-import { addClip, useBlobUrl, useClips } from '../hooks/useClips';
+import { addPracticeClip, useBlobUrl, useClips } from '../hooks/useClips';
 import { useDebouncedField } from '../hooks/useDebouncedField';
 import { useStalled } from '../hooks/useStalled';
 import { describeError, guard, reportError, withTimeout } from '../errors';
@@ -136,7 +136,7 @@ function MoveDetail({ id, moves }: { id: string | undefined; moves: Move[] | und
     try {
       // Bounded, so a wedged IndexedDB connection cannot leave this on
       // "Saving…" forever with the button disabled and no error.
-      await withTimeout(SAVE_TIMEOUT_MS, () => addClip(move!.id, blob, source));
+      await withTimeout(SAVE_TIMEOUT_MS, () => addPracticeClip(move!.id, blob, source));
       // Only dismiss the recorder if the clip actually made it to disk.
       setAdding(false);
     } catch (err) {

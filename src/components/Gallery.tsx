@@ -36,6 +36,7 @@ export default function Gallery() {
         <div className="topbar-actions">
           <Link to="/battle" className="btn btn-primary">Battle round</Link>
           <Link to="/sessions" className="btn">Sessions</Link>
+          <Link to="/progress" className="btn">Progress</Link>
           <button className="btn" onClick={() => setShowNew(true)}>+ New move</button>
           <button className="btn btn-ghost" onClick={() => setShowSettings(true)} aria-label="Settings">⚙</button>
         </div>

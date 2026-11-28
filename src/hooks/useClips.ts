@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid } from '../db';
 import type { Clip } from '../types';
+import { clipActivity } from './useActivity';
 
 export function useClips(moveId: string | undefined): Clip[] | undefined {
   return useLiveQuery(
@@ -30,6 +31,20 @@ export async function addClip(
     source,
   });
   return id;
+}
+
+/** A clip made on a move page: saved and logged as training on the Progress page, together. */
+export async function addPracticeClip(
+  moveId: string,
+  blob: Blob,
+  source: Clip['source'],
+  note = '',
+): Promise<string> {
+  return db.transaction('rw', db.clips, db.activity, async () => {
+    const id = await addClip(moveId, blob, source, note);
+    await db.activity.put(clipActivity(id, Date.now()));
+    return id;
+  });
 }
 
 export async function updateClip(id: string, patch: Partial<Clip>): Promise<void> {

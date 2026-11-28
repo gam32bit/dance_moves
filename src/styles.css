@@ -338,3 +338,41 @@ html, body {
 .cut-added h2 { font-size: 1.05rem; margin: 0 0 6px; }
 .cut-added ul { margin: 0; padding-left: 20px; }
 .cut-added a { color: var(--accent); }
+
+/* progress calendar */
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 8px; }
+.cal-nav .btn { font-size: 1.3rem; padding: 4px 14px; }
+.cal-nav .btn:disabled { opacity: 0.3; cursor: default; }
+.cal-month { font-weight: 600; font-size: 1.1rem; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-weekday { text-align: center; font-size: 0.8rem; color: var(--muted); padding-bottom: 4px; }
+.cal-day {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.cal-today { border-color: var(--muted); }
+.cal-selected { border-color: var(--accent); background: var(--surface-2); }
+.cal-dot {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.cal-detail { min-height: 1.5em; margin: 16px 0; }
+.cal-key { display: flex; flex-direction: column; gap: 6px; }
+.cal-key-row { display: flex; align-items: center; gap: 10px; }
+.cal-key-shades { display: inline-flex; gap: 4px; }
+.cal-key-shades .cal-dot { width: 14px; height: 14px; }
+.cal-key-note { margin: 4px 0 0; font-size: 0.9rem; }
