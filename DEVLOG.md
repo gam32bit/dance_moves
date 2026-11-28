@@ -1,11 +1,12 @@
 # Devlog
 
 ## Now
-_Updated 2026-11-22_
+_Updated 2026-11-28_
 
-- **Works:** The gallery, status tracking, the practice timer, cutting sessions into moves, and backup.
-- **Half-done:** The Nov 21 changes (starred sessions, jump to last 30s, video-only recording) haven't been tried on the phone. The storage-pressure theory and whether the phone honours the 1.5 Mbps bitrate are unverified. Dummy `fake-*` sessions may be left in desktop Chrome's localhost IndexedDB.
-- **Next:** Try the Nov 21 features on the phone. Run `npm run check` before calling a change done.
+- **Works:** Gallery, status tracking, practice timer, cutting sessions into moves, backup, and the new Progress calendar (pushed to GitHub).
+- **Half-done:** Progress was only tested in a desktop headless browser with sample data, never on the phone. Check that old practice clips show as blue dots, and that a new clip, session and finished battle round each add a dot. The Nov 21 session features also still haven't been tried on the phone.
+- **Open choices:** The gallery header now wraps, putting ⚙ alone on a third row. Uploaded clips are dated by upload day, not filming day.
+- **Next:** Do the phone checks above, then decide the two open choices.
 
 ## 2026-08-29 — project started
 
@@ -226,3 +227,16 @@ every clip and poster in `clips/index.json`. It was chosen over unit tests
 because the bugs that have cost time here were phone-only (camera, storage,
 audio), which no local test reaches. A missing file is the one phone failure
 this machine can catch. Confirmed it fails when a clip is removed.
+
+## 2026-11-28 — Progress calendar
+
+Goal for the month is workshopping moves rather than only freestyling, so the page is
+built for "was there any blue this week?". Colour blending (session + clip = purple)
+was the first idea and was dropped for split dots, because a blend hides whether
+training happened at all. Progress reads its own `activity` log rather than counting
+clips and sessions directly: sessions are purged after 7 days, and a deleted clip
+shouldn't erase a day. Cut-from-session clips are deliberately not training, since
+counting them would let a week of pure freestyle look like workshopping. The 5-minute
+practice timer was considered as a signal and left out (not asked for). Battle rounds
+only count when the timer runs out. Uploads use upload time, not the file's date —
+`File.lastModified` could fix that but is unreliable, so it's the user's call.

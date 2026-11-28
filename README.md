@@ -29,12 +29,19 @@ it's time to delete sessions you've finished cutting from.
 timer plus a grid of the moves you've marked Ready. Tap a move's thumbnail once
 you've worked it into the freestyle and it drops out of the grid, staying out across
 subsequent rounds so the session pushes you toward the ones you keep avoiding. "New
-session" brings them all back. Nothing about a session is saved — a reload starts
-fresh.
+session" brings them all back. Which moves you've hit isn't saved — a reload starts
+fresh — but each round whose timer runs out counts toward Progress.
+
+**Progress** is a month calendar for staying consistent. Each day gets a dot: blue for
+training clips (recorded or uploaded on a move page), red for sessions, yellow for
+battle rounds that ran to the end. A day with more than one kind is split into slices,
+and each colour darkens with the count (1, 2–3, 4+). Tap a day to see what you did.
+Clips cut from a session count as freestyle, not training. The history is kept
+separately, so deleting a clip or a session expiring doesn't erase its dot.
 
 All data lives in the browser (IndexedDB) on the device — no server, works offline
 once installed. Use **Settings → Export backup** regularly; import it to move to a new
-device. If a save ever fails (storage full, evicted data), the app says so on screen
+device. The backup includes your moves, practice clips and Progress history. If a save ever fails (storage full, evicted data), the app says so on screen
 rather than failing quietly.
 
 ## Setup
