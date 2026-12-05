@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { useMoves } from '../hooks/useMoves';
+import { STATUS_LABELS, STATUS_ORDER } from '../types';
 import { useStalled } from '../hooks/useStalled';
 import MoveCard from './MoveCard';
 import NewMoveDialog from './NewMoveDialog';
@@ -55,6 +56,16 @@ export default function Gallery() {
         </div>
       )}
       {moves && moves.length === 0 && <p className="muted">No moves yet. Add one to get started.</p>}
+      {moves && moves.length > 0 && (
+        <p className="gallery-counts">
+          <span>{moves.length} moves</span>
+          {STATUS_ORDER.map((s) => (
+            <span key={s} className={`badge badge-${s}`}>
+              {moves.filter((m) => m.status === s).length} {STATUS_LABELS[s]}
+            </span>
+          ))}
+        </p>
+      )}
 
       <div className="grid">
         {moves?.map((move) => (

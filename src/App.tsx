@@ -8,7 +8,7 @@ import BattleRound from './components/BattleRound';
 import Sessions from './components/Sessions';
 import SessionEditor from './components/SessionEditor';
 import Progress from './components/Progress';
-import { backfillActivity } from './hooks/useActivity';
+import { backfillActivity, fillMissingLengths } from './hooks/useActivity';
 import { purgeOldSessions } from './hooks/useSessions';
 import ErrorToasts from './components/ErrorToasts';
 import type { Move } from './types';
@@ -35,10 +35,10 @@ export default function App() {
     void guard('Set up library', () => seedIfNeeded(BASE_URL)).finally(() =>
       setReady(true),
     );
-    // Backfill first: it reads the sessions the purge is about to delete.
-    void guard('Fill in practice history', () => backfillActivity()).finally(() =>
-      guard('Clear old sessions', () => purgeOldSessions()),
-    );
+    // Backfill and measure first: both read the sessions the purge is about to delete.
+    void guard('Fill in practice history', () => backfillActivity())
+      .finally(() => guard('Measure practice history', () => fillMissingLengths()))
+      .finally(() => guard('Clear old sessions', () => purgeOldSessions()));
   }, []);
 
   if (!ready) {

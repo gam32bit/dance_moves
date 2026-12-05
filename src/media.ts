@@ -125,3 +125,36 @@ export function formatTime(seconds: number): string {
   const m = Math.floor(s / 60);
   return `${m}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 }
+
+/**
+ * A video blob's length in seconds, or null if the browser can't tell within
+ * `timeoutMs`. Uses a detached, muted element that is torn down afterwards:
+ * Android Chrome caps how many media players can exist at once.
+ */
+export async function blobDuration(blob: Blob, timeoutMs = 60_000): Promise<number | null> {
+  const video = document.createElement('video');
+  video.muted = true;
+  video.preload = 'metadata';
+  const url = URL.createObjectURL(blob);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const measure = (async () => {
+    await new Promise<void>((resolve, reject) => {
+      video.addEventListener('loadedmetadata', () => resolve(), { once: true });
+      video.addEventListener('error', () => reject(new Error('unreadable video')), { once: true });
+      video.src = url;
+    });
+    await ensureDuration(video);
+    return Number.isFinite(video.duration) && video.duration > 0 ? video.duration : null;
+  })().catch(() => null);
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), timeoutMs);
+  });
+  try {
+    return await Promise.race([measure, timeout]);
+  } finally {
+    clearTimeout(timer);
+    URL.revokeObjectURL(url);
+    video.removeAttribute('src');
+    video.load();
+  }
+}

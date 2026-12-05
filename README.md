@@ -3,9 +3,9 @@
 A local-first PWA for practising and tracking dance moves. Browse your clips in a
 gallery, watch them, track each move's status (Not Started → In Progress →
 Ready), and attach new clips from each practice session. All in-app recording is video only, so music
-playing from another app keeps going. Ready moves sink to the
-bottom of the gallery. Each move has a 5-minute practice timer that chimes when the
-time is up. Swipe left/right on a move to step to the next/previous one in gallery
+playing from another app keeps going. The gallery shows the newest moves first, with
+Ready moves sunk to the bottom, and its header counts your moves by status. Each move
+has a 5-minute practice timer that chimes when the time is up. Swipe left/right on a move to step to the next/previous one in gallery
 order.
 
 Any practice clip can replace a move's main video (**Use as main**; **Restore
@@ -32,10 +32,13 @@ subsequent rounds so the session pushes you toward the ones you keep avoiding. "
 session" brings them all back. Which moves you've hit isn't saved — a reload starts
 fresh — but each round whose timer runs out counts toward Progress.
 
-**Progress** is a month calendar for staying consistent. Each day gets a dot: blue for
-training clips (recorded or uploaded on a move page), red for sessions, yellow for
-battle rounds that ran to the end. A day with more than one kind is split into slices,
-and each colour darkens with the count (1, 2–3, 4+). Tap a day to see what you did.
+**Progress** is a month calendar for staying consistent, measured in minutes. Each day
+gets a dot: blue for training (clips recorded or uploaded on a move page, counted by
+video length, plus 5 minutes for each practice timer that runs out), red for sessions
+(by video length), yellow for battle rounds that ran to the end (3 minutes each). A day
+with more than one kind is split into slices, and each colour darkens with that day's
+minutes (under 10, 10–29, 30+). Tap a day to see the time. Entries from before minutes
+were tracked whose video is gone show as "length unknown".
 Clips cut from a session count as freestyle, not training. The history is kept
 separately, so deleting a clip or a session expiring doesn't erase its dot.
 

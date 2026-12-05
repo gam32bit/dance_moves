@@ -51,8 +51,9 @@ posters are runtime-cached `CacheFirst`. Posters are stored on the move row, so 
 re-syncs seed moves' `poster` from the index on every launch.
 
 **Gallery ordering** — `useMoves()` is the single source of sort order: `ready` moves sink
-below everything else, then by `sortIndex`. Changing a move's status is what reorders the
-gallery.
+below everything else, then newest `createdAt` first (`sortIndex` descending breaks ties
+within a seed batch). Changing a move's status is what reorders the gallery. Battle round
+uses the same order. The gallery header counts moves by status.
 
 **Two kinds of video**:
 - *Seed clip* — a bundled file at `/clips/<name>.mp4`, referenced by `move.seedClip`. Served
@@ -73,11 +74,18 @@ only the video track.
 `StillPicker` is also the move page's "Choose thumbnail".
 
 **Progress** — `/progress` is a month calendar with one dot per day, split into equal
-slices for training clips (blue), sessions (red) and battle rounds (yellow), each shaded
-by that day's count (1 / 2–3 / 4+). It reads only the `activity` table, never clips or
-sessions, so history outlives deleted clips and purged sessions. Entries are written
-where the thing happens: `addPracticeClip` (move page, new-move dialog), `addSession`,
-and `BattleRound` when the round timer runs out (not when stopped). Clips cut from a
+slices for training (blue), sessions (red) and battle rounds (yellow), each shaded by that
+day's minutes (under 10 / 10–29 / 30+, `MID_MINUTES`/`DARK_MINUTES` in `Progress.tsx`).
+It reads only the `activity` table, never clips or sessions, so history outlives deleted
+clips and purged sessions. Entries are written where the thing happens: `addPracticeClip`
+(move page, new-move dialog), `addSession`, `BattleRound` and the move page's
+`PracticeTimer` when the timer runs out (not when stopped); the timer logs as `kind: 'clip'`
+(training) with id `timer:…`. Each entry's `seconds` is the timer length, or for clips and
+sessions the video's length, measured by `recordLength` *after* the save returns (never
+make the save wait on it: saves run under a timeout). `fillMissingLengths` measures
+older entries once per device (and after a backup import, which also keeps lengths
+already on the device); entries whose video was already gone stay length-unknown and
+show as a lightest-shade dot. Clips cut from a
 session use plain `addClip` and are not logged — they are freestyle. A new way to add a
 training clip or session must log too, or it won't show. `backfillActivity` seeds the
 log once per device from existing clips and sessions, recognising cut clips by their

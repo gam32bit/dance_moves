@@ -62,11 +62,18 @@ export type ActivityKind = 'clip' | 'session' | 'battle';
 /**
  * One practice event, for the Progress calendar. Kept apart from the clips and
  * sessions themselves so the history survives deleting a clip or a session
- * expiring. `clip` means a practice clip saved on a move page — not one cut from
- * a session, which is freestyle.
+ * expiring. `clip` means training: a practice clip saved on a move page (not
+ * one cut from a session, which is freestyle) or a move page's practice timer
+ * running out (id `timer:…`).
  */
 export interface Activity {
   id: string;
   kind: ActivityKind;
   at: number;
+  /**
+   * How long it lasted: the video's length for a clip or session, the timer's
+   * for a battle round or practice timer. Missing until measured, and for good
+   * on entries whose video was gone before lengths were recorded.
+   */
+  seconds?: number;
 }

@@ -113,6 +113,9 @@ html, body {
 .badge-in_progress { background: var(--in-progress); }
 .badge-ready { background: var(--ready); color: #06281a; }
 
+.gallery-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.gallery-counts > span:first-child { font-weight: 600; margin-right: 4px; }
+
 /* segmented control */
 .segmented { display: flex; background: var(--surface); border-radius: 10px; padding: 3px; gap: 3px; }
 .seg {

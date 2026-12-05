@@ -3,7 +3,7 @@ import { db, uid } from '../db';
 import type { Session } from '../types';
 import { createMove, updateMove } from './useMoves';
 import { addClip } from './useClips';
-import { CUT_CLIP_NOTE, sessionActivity } from './useActivity';
+import { CUT_CLIP_NOTE, recordLength, sessionActivity } from './useActivity';
 
 /** Sessions delete themselves this long after they were recorded. */
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -57,6 +57,7 @@ export async function addSession(blob: Blob, source: Session['source']): Promise
     });
     await db.activity.put(sessionActivity(id, recordedAt));
   });
+  recordLength(`session:${id}`, blob);
   return id;
 }
 

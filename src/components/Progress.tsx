@@ -6,49 +6,75 @@ import type { ActivityKind } from '../types';
 /** Dot segments always run in this order, so each colour keeps its place. */
 const KINDS: ActivityKind[] = ['clip', 'session', 'battle'];
 
-const LABELS: Record<ActivityKind, [string, string]> = {
+const LABELS: Record<ActivityKind, string> = {
+  clip: 'training',
+  session: 'sessions',
+  battle: 'battle rounds',
+};
+
+/** For entries logged before lengths were recorded, which can only be counted. */
+const COUNT_LABELS: Record<ActivityKind, [string, string]> = {
   clip: ['training clip', 'training clips'],
   session: ['session', 'sessions'],
   battle: ['battle round', 'battle rounds'],
 };
 
 const KEY_LABELS: Record<ActivityKind, string> = {
-  clip: 'Training clip',
+  clip: 'Training (clips + practice timer)',
   session: 'Session',
   battle: 'Battle round',
 };
 
-/** Lightest to darkest: 1, 2–3, 4 or more in a day. */
+/** Lightest to darkest: under 10 minutes, 10–29, 30 or more in a day. */
 const SHADES: Record<ActivityKind, [string, string, string]> = {
   clip: ['#a9c8ff', '#5b93ff', '#2557e0'],
   session: ['#ffb0b0', '#ff6363', '#d42a2a'],
   battle: ['#fff0a0', '#ffd23f', '#d99a00'],
 };
 
-const shade = (kind: ActivityKind, count: number) =>
-  SHADES[kind][count >= 4 ? 2 : count >= 2 ? 1 : 0];
+const MID_MINUTES = 10;
+const DARK_MINUTES = 30;
 
-type Counts = Partial<Record<ActivityKind, number>>;
+const shade = (kind: ActivityKind, seconds: number) =>
+  SHADES[kind][seconds >= DARK_MINUTES * 60 ? 2 : seconds >= MID_MINUTES * 60 ? 1 : 0];
+
+/** One kind's day: total known seconds, plus entries whose length was never recorded. */
+interface Tally {
+  seconds: number;
+  unknown: number;
+}
+type Day = Partial<Record<ActivityKind, Tally>>;
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
 /** One equal slice per kind done that day; a single kind is a solid dot. */
-function dotBackground(counts: Counts): string | undefined {
-  const present = KINDS.filter((k) => counts[k]);
+function dotBackground(day: Day): string | undefined {
+  const present = KINDS.filter((k) => day[k]);
   if (present.length === 0) return undefined;
-  if (present.length === 1) return shade(present[0], counts[present[0]]!);
+  if (present.length === 1) return shade(present[0], day[present[0]]!.seconds);
   const step = 360 / present.length;
   const stops = present.map((k, i) => {
-    const c = shade(k, counts[k]!);
+    const c = shade(k, day[k]!.seconds);
     return `${c} ${i * step}deg ${(i + 1) * step}deg`;
   });
   return `conic-gradient(${stops.join(', ')})`;
 }
 
-function describe(counts: Counts): string {
-  const parts = KINDS.filter((k) => counts[k]).map((k) => {
-    const n = counts[k]!;
-    return `${n} ${LABELS[k][n === 1 ? 0 : 1]}`;
+function formatMinutes(seconds: number): string {
+  const min = Math.round(seconds / 60);
+  if (min < 1) return '<1 min';
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+function describe(day: Day): string {
+  const parts = KINDS.filter((k) => day[k]).map((k) => {
+    const { seconds, unknown } = day[k]!;
+    const n = `${unknown} ${COUNT_LABELS[k][unknown === 1 ? 0 : 1]}`;
+    if (seconds === 0) return `${n} (length unknown)`;
+    return `${formatMinutes(seconds)} ${LABELS[k]}${unknown ? ` (+${n} of unknown length)` : ''}`;
   });
   return parts.length ? parts.join(', ') : 'Nothing logged';
 }
@@ -63,12 +89,14 @@ export default function Progress() {
   const next = new Date(first.getFullYear(), first.getMonth() + 1, 1);
   const activity = useActivity(first.getTime(), next.getTime());
 
-  const byDay = new Map<string, Counts>();
+  const byDay = new Map<string, Day>();
   for (const a of activity ?? []) {
     const key = dayKey(new Date(a.at));
-    const counts = byDay.get(key) ?? {};
-    counts[a.kind] = (counts[a.kind] ?? 0) + 1;
-    byDay.set(key, counts);
+    const day = byDay.get(key) ?? {};
+    const tally = (day[a.kind] ??= { seconds: 0, unknown: 0 });
+    if (a.seconds == null) tally.unknown += 1;
+    else tally.seconds += a.seconds;
+    byDay.set(key, day);
   }
 
   const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
@@ -153,7 +181,9 @@ export default function Progress() {
             {KEY_LABELS[k]}
           </div>
         ))}
-        <p className="muted cal-key-note">Lighter is 1 in a day, darker is 4 or more.</p>
+        <p className="muted cal-key-note">
+          Lighter is under {MID_MINUTES} min in a day, darker is {DARK_MINUTES} min or more.
+        </p>
       </div>
     </div>
   );

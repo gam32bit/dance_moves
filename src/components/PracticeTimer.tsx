@@ -1,9 +1,15 @@
+import { useEffect } from 'react';
 import { formatCountdown, useCountdown } from '../hooks/useCountdown';
-
-const PRACTICE_MS = 5 * 60 * 1000;
+import { PRACTICE_MS, logPracticeTimer } from '../hooks/useActivity';
+import { guard } from '../errors';
 
 export default function PracticeTimer() {
   const { remaining, running, done, start, cancel } = useCountdown(PRACTICE_MS);
+
+  // Counts as training time on the Progress page only if it ran out, not if stopped.
+  useEffect(() => {
+    if (done) void guard('Log practice time', logPracticeTimer);
+  }, [done]);
 
   return (
     <div className="practice-timer">

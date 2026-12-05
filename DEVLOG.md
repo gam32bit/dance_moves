@@ -1,12 +1,13 @@
 # Devlog
 
 ## Now
-_Updated 2026-11-28_
+_Updated 2026-12-05_
 
-- **Works:** Gallery, status tracking, practice timer, cutting sessions into moves, backup, and the new Progress calendar (pushed to GitHub).
-- **Half-done:** Progress was only tested in a desktop headless browser with sample data, never on the phone. Check that old practice clips show as blue dots, and that a new clip, session and finished battle round each add a dot. The Nov 21 session features also still haven't been tried on the phone.
-- **Open choices:** The gallery header now wraps, putting ⚙ alone on a third row. Uploaded clips are dated by upload day, not filming day.
-- **Next:** Do the phone checks above, then decide the two open choices.
+- **Works:** Gallery (now newest first, with move counts by status at the top), status tracking, practice timer, cutting sessions into moves, backup, and the Progress calendar, which now counts minutes instead of how many things you did.
+- **Half-done:** The minutes change was tested only in desktop Chrome with sample data, not on the phone. Check there: record a clip, open Progress and tap today; it should show minutes, not "length unknown". Old practice days should keep their dots.
+- **Open choices:** Training days will mostly look light (clips are short); training could get lower cut-offs than 10/30 minutes. The gallery header still wraps with ⚙ alone on a row. Uploaded clips are dated by upload day.
+- **Open bug:** The 2026-12-05 clip-save freeze. Waiting to hear whether it recurs now that the phone has more free space.
+- **Next:** Phone checks above, then decide on training cut-offs.
 
 ## 2026-08-29 — project started
 
@@ -240,3 +241,40 @@ counting them would let a week of pure freestyle look like workshopping. The 5-m
 practice timer was considered as a signal and left out (not asked for). Battle rounds
 only count when the timer runs out. Uploads use upload time, not the file's date —
 `File.lastModified` could fix that but is unreliable, so it's the user's call.
+
+## 2026-12-05 — Clip-save freeze recurs; the diagnostic string arrives
+
+The phone hit the freeze again while saving a practice clip from the move page:
+"Saving…" stuck, then after 30s the timeout toast read `db open, storage 265MB used
+of 2147MB`. This is the string the 2026-09-22 entry was waiting for, and it rules
+out both of that entry's suspects. The connection was open, so it wasn't a closed or
+blocked database, and the app was at 12% of its quota, so it wasn't quota
+exhaustion.
+
+The user's theory is that the phone itself was nearly out of free space. They have
+since cleared a lot. That fits a write that is slow rather than dead, but the toast
+can't confirm it. 2147MB is exactly 2 GiB, and the 2026-09-16 desktop test showed the
+same 2.15 GB quota, so the quota figure does not reflect the phone's free space.
+(An earlier reply in this session wrongly read it as a free-space measure.)
+
+Not yet checked: whether the clip finished saving in the background after the
+timeout. Follow-up: if it happens again with plenty of free space on the phone,
+storage is ruled out. Next would be timing the write itself, or checking whether the
+blob from `ClipRecorder` is unusually large. No code changed.
+
+## 2026-12-05 — Progress counts minutes; gallery newest first
+
+The calendar now shades by minutes. Training clips are counted by video length even
+though that makes clip-only days look light. The user chose that, plus having the move
+page's practice timer log 5 training minutes when it runs out (reversing the
+2026-11-28 call to leave the timer out). Lengths are measured after the save returns,
+never inside it, because saves run under a 30s timeout and scanning a long WebM can be
+slow. Entries logged before this have no length. Ones whose clip or session is still on
+the device get measured once on launch, before the session purge. The rest stay
+"length unknown" and keep a light dot rather than vanishing; the user chose that.
+Backup import keeps lengths already on the device, so an older backup can't wipe them.
+The 10/30-minute cut-offs were picked without data.
+Measurement on the phone, especially for multi-hundred-MB sessions, is unverified. Also
+noticed: on a brand-new browser the dev server seeds every move twice. React StrictMode
+runs the launch effect twice in development only, so the phone build is unaffected. Left
+alone.

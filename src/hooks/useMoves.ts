@@ -4,12 +4,18 @@ import type { Move, MoveStatus } from '../types';
 
 const rank: Record<MoveStatus, number> = { not_started: 0, in_progress: 0, ready: 1 };
 
-/** All moves, with "Ready" moves pushed to the bottom. */
+/**
+ * All moves, newest added first, with "Ready" moves pushed to the bottom.
+ * `sortIndex` breaks ties: a batch of seed moves can share a creation time.
+ */
 export function useMoves(): Move[] | undefined {
   return useLiveQuery(async () => {
     const moves = await db.moves.toArray();
     return moves.sort(
-      (a, b) => rank[a.status] - rank[b.status] || a.sortIndex - b.sortIndex,
+      (a, b) =>
+        rank[a.status] - rank[b.status] ||
+        b.createdAt - a.createdAt ||
+        b.sortIndex - a.sortIndex,
     );
   });
 }

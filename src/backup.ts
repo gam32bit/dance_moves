@@ -1,6 +1,6 @@
 import { db } from './db';
 import type { Activity, Clip, Move } from './types';
-import { CUT_CLIP_NOTE, clipActivity } from './hooks/useActivity';
+import { CUT_CLIP_NOTE, clipActivity, fillMissingLengths } from './hooks/useActivity';
 
 interface BackupFile {
   format: 'dance-moves-backup';
@@ -84,6 +84,15 @@ export async function importBackup(file: File): Promise<void> {
     await db.clips.clear();
     await db.moves.bulkAdd(data.moves);
     await db.clips.bulkAdd(clips);
-    await db.activity.bulkPut(activity);
+    // A backup from before lengths were logged must not wipe the ones measured here.
+    const existing = await db.activity.bulkGet(activity.map((a) => a.id));
+    await db.activity.bulkPut(
+      activity.map((a, i) => {
+        const seconds = a.seconds ?? existing[i]?.seconds;
+        return seconds == null ? a : { ...a, seconds };
+      }),
+    );
   });
+  // Older backups carry no lengths; measure the clips that just came in.
+  void fillMissingLengths(true).catch(() => {});
 }

@@ -4,11 +4,9 @@ import { posterUrl } from '../App';
 import { useMoves } from '../hooks/useMoves';
 import { useStalled } from '../hooks/useStalled';
 import { formatCountdown, useCountdown } from '../hooks/useCountdown';
-import { logBattleRound } from '../hooks/useActivity';
+import { ROUND_MS, logBattleRound } from '../hooks/useActivity';
 import { guard } from '../errors';
 import type { Move } from '../types';
-
-const ROUND_MS = 3 * 60 * 1000;
 
 function MoveTile({
   move,
