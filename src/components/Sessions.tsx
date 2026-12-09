@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { formatBytes, storageDiagnostics, storageEstimate } from '../db';
 import { describeError, guard, reportError, withTimeout } from '../errors';
 import { addSession, deleteSession, retentionLabel, useSessionList } from '../hooks/useSessions';
+import { formatMinutes } from '../media';
 import ClipRecorder from './ClipRecorder';
 import FavoriteButton from './FavoriteButton';
 import Modal from './Modal';
@@ -96,6 +97,7 @@ export default function Sessions() {
                   hour: 'numeric',
                   minute: '2-digit',
                 })}
+                {s.seconds != null && ` · ${formatMinutes(s.seconds)}`}
               </span>
               <span className="muted">{retentionLabel(s.recordedAt, s.favorite)}</span>
             </Link>

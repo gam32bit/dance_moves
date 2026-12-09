@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useActivity } from '../hooks/useActivity';
+import { formatMinutes } from '../media';
 import type { ActivityKind } from '../types';
 
 /** Dot segments always run in this order, so each colour keeps its place. */
@@ -58,15 +59,6 @@ function dotBackground(day: Day): string | undefined {
     return `${c} ${i * step}deg ${(i + 1) * step}deg`;
   });
   return `conic-gradient(${stops.join(', ')})`;
-}
-
-function formatMinutes(seconds: number): string {
-  const min = Math.round(seconds / 60);
-  if (min < 1) return '<1 min';
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
 }
 
 function describe(day: Day): string {

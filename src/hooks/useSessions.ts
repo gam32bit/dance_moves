@@ -12,11 +12,15 @@ export interface SessionSummary {
   id: string;
   recordedAt: number;
   favorite: boolean;
+  /** Video length, from the session's practice-log entry. Missing until measured, or if it couldn't be. */
+  seconds?: number;
 }
 
 /**
  * Newest first, without loading any video. Reads the recordedAt index and its
  * primary keys only — full rows would pull every long recording into memory.
+ * Lengths come from the activity log, which `addSession` measures after saving;
+ * reading it in here makes a new session's length appear once that finishes.
  */
 export function useSessionList(): SessionSummary[] | undefined {
   return useLiveQuery(async () => {
@@ -27,10 +31,12 @@ export function useSessionList(): SessionSummary[] | undefined {
       db.sessionFavorites.toCollection().primaryKeys(),
     ]);
     const starred = new Set(favs);
+    const logged = await db.activity.bulkGet(ids.map((id) => `session:${String(id)}`));
     return ids.map((id, i) => ({
       id: String(id),
       recordedAt: Number(times[i]),
       favorite: starred.has(String(id)),
+      seconds: logged[i]?.seconds,
     }));
   });
 }

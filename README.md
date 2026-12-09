@@ -22,8 +22,9 @@ it lands in the gallery with the cut as its clip. Cutting replays the range in r
 time, so it needs Chrome. Sessions delete themselves 7 days after recording unless you
 star them (☆) — a starred session is kept until you delete it. Sessions are
 not part of the backup. In-app recordings use a reduced quality (about 11 MB a minute).
-The Sessions page shows how much storage the app is using and warns past 2 GB, when
-it's time to delete sessions you've finished cutting from.
+The Sessions page lists each recording with its length, shows how much storage the
+app is using, and warns past 2 GB, when it's time to delete sessions you've finished
+cutting from.
 
 **Battle round** mode is a second screen for freestyle practice: a 3-minute round
 timer plus a grid of the moves you've marked Ready. Tap a move's thumbnail once

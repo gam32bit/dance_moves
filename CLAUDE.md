@@ -68,9 +68,10 @@ start/end and cuts it into a new move (`media.ts` `cutSegment`: replays the rang
 move's `mainClipId` and the frame picked in `StillPicker` its `still`. Sessions are purged
 7 days after recording (`purgeOldSessions` on launch) unless starred, and are not in the
 backup. Stars live in their own table, not on the session row, because any update to a
-session row rewrites its multi-hundred-MB blob. All recording is video-only: the camera
-never takes the mic (that would pause music in other apps), and `cutSegment` records
-only the video track.
+session row rewrites its multi-hundred-MB blob. For the same reason the session list's
+lengths come from each session's `activity` entry (`session:<id>`), not a field on the
+row. All recording is video-only: the camera never takes the mic (that would pause
+music in other apps), and `cutSegment` records only the video track.
 `StillPicker` is also the move page's "Choose thumbnail".
 
 **Progress** — `/progress` is a month calendar with one dot per day, split into equal

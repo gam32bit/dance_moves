@@ -1,11 +1,11 @@
 # Devlog
 
 ## Now
-_Updated 2026-12-05_
+_Updated 2026-12-09_
 
-- **Works:** Gallery (now newest first, with move counts by status at the top), status tracking, practice timer, cutting sessions into moves, backup, and the Progress calendar, which now counts minutes instead of how many things you did.
-- **Half-done:** The minutes change was tested only in desktop Chrome with sample data, not on the phone. Check there: record a clip, open Progress and tap today; it should show minutes, not "length unknown". Old practice days should keep their dots.
-- **Open choices:** Training days will mostly look light (clips are short); training could get lower cut-offs than 10/30 minutes. The gallery header still wraps with ⚙ alone on a row. Uploaded clips are dated by upload day.
+- **Works:** Gallery (newest first, with move counts by status), status tracking, practice timer, Sessions (now showing each recording's length, e.g. "19 min"), cutting sessions into moves, backup, and the Progress calendar counting minutes.
+- **Half-done:** Neither the session lengths nor the 2026-12-05 Progress minutes change has been checked on the phone. Open Sessions: each row should read "date · N min". A session with no length means its one-time background measurement failed. Then record a clip, open Progress and tap today; it should show minutes.
+- **Open choices:** Training days mostly look light (clips are short), so training could get lower cut-offs than 10/30 minutes. The gallery header still wraps with ⚙ alone on a row. Uploaded clips are dated by upload day. Clip lengths on the move page were offered and not taken up.
 - **Open bug:** The 2026-12-05 clip-save freeze. Waiting to hear whether it recurs now that the phone has more free space.
 - **Next:** Phone checks above, then decide on training cut-offs.
 
@@ -278,3 +278,15 @@ Measurement on the phone, especially for multi-hundred-MB sessions, is unverifie
 noticed: on a brand-new browser the dev server seeds every move twice. React StrictMode
 runs the launch effect twice in development only, so the phone build is unaffected. Left
 alone.
+
+## 2026-12-09 — Session lengths in the session list
+
+Lengths come from the `session:<id>` activity entries that `addSession`/`fillMissingLengths`
+already measure, read inside the list's live query so a new session's length appears when
+`recordLength` finishes. Rejected: a duration field on the session row (any row update
+rewrites the blob) and measuring on demand in the list (pulls blobs into a view built to
+avoid them). Shown as "19 min" (shared `formatMinutes`, moved from Progress to `media.ts`)
+rather than "18:42", which reads as a clock time next to the recording's date. Sessions on
+the phone whose one-time measurement failed just show no length; not checked on the device.
+Also offered: lengths on a move page's practice clips — not built, since clips cut from a
+session were never measured and the player already shows length.

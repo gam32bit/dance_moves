@@ -120,6 +120,16 @@ export async function cutSegment(
   return blob;
 }
 
+/** A length in whole minutes, for practice totals and session lengths: "18 min", "1 h 5 min". */
+export function formatMinutes(seconds: number): string {
+  const min = Math.round(seconds / 60);
+  if (min < 1) return '<1 min';
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
 export function formatTime(seconds: number): string {
   const s = Math.max(0, seconds);
   const m = Math.floor(s / 60);
