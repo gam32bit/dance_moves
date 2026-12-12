@@ -7,10 +7,12 @@ function ClipItem({
   clip,
   isMain,
   onUseAsMain,
+  onMakeMove,
 }: {
   clip: Clip;
   isMain: boolean;
   onUseAsMain: () => void;
+  onMakeMove: () => void;
 }) {
   const url = useBlobUrl(clip.blob);
   const [note, setNote] = useState(clip.note);
@@ -24,7 +26,8 @@ function ClipItem({
 
   return (
     <li className="clip">
-      {url && <video src={url} controls playsInline className="clip-video" />}
+      {/* Muted so playing a clip never interrupts music from another app. */}
+      {url && <video src={url} controls playsInline muted className="clip-video" />}
       <div className="clip-meta">
         <span className="muted">{date} · {clip.source}</span>
         <input
@@ -45,6 +48,9 @@ function ClipItem({
               Use as main
             </button>
           )}
+          <button className="btn btn-ghost btn-sm" onClick={onMakeMove}>
+            Make new move
+          </button>
           <button
             className="btn btn-ghost btn-sm"
             onClick={() => void guard('Delete clip', () => deleteClip(clip.id))}
@@ -61,10 +67,12 @@ export default function ClipList({
   clips,
   mainClipId,
   onUseAsMain,
+  onMakeMove,
 }: {
   clips: Clip[];
   mainClipId: string | undefined;
   onUseAsMain: (clipId: string) => void;
+  onMakeMove: (clipId: string) => void;
 }) {
   if (clips.length === 0) return <p className="muted">No practice clips saved yet.</p>;
   return (
@@ -75,6 +83,7 @@ export default function ClipList({
           clip={c}
           isMain={c.id === mainClipId}
           onUseAsMain={() => onUseAsMain(c.id)}
+          onMakeMove={() => onMakeMove(c.id)}
         />
       ))}
     </ul>

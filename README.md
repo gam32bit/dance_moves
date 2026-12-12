@@ -2,14 +2,16 @@
 
 A local-first PWA for practising and tracking dance moves. Browse your clips in a
 gallery, watch them, track each move's status (Not Started → In Progress →
-Ready), and attach new clips from each practice session. All in-app recording is video only, so music
-playing from another app keeps going. The gallery shows the newest moves first, with
-Ready moves sunk to the bottom, and its header counts your moves by status. Each move
+Ready), and attach new clips from each practice session. All in-app recording is video only,
+and every video plays muted (tap its speaker icon to hear it), so music playing from another
+app keeps going. The gallery groups moves Not Started, then In Progress, then Ready, newest
+first within each, and its header counts your moves by status. Each move
 has a 5-minute practice timer that chimes when the time is up. Swipe left/right on a move to step to the next/previous one in gallery
 order.
 
 Any practice clip can replace a move's main video (**Use as main**; **Restore
-original** switches back). **Choose thumbnail** opens a frame picker (slider plus
+original** switches back), or become a move of its own (**Make new move**: the clip
+leaves its old move and is the new move's video). **Choose thumbnail** opens a frame picker (slider plus
 frame-step buttons) on the main video; the frame becomes that move's gallery image —
 stored on the device, so it survives backup/import but doesn't touch the committed
 `stills/`.

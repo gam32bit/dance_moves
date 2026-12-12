@@ -1,13 +1,14 @@
 # Devlog
 
 ## Now
-_Updated 2026-12-09_
+_Updated 2026-12-12_
 
-- **Works:** Gallery (newest first, with move counts by status), status tracking, practice timer, Sessions (now showing each recording's length, e.g. "19 min"), cutting sessions into moves, backup, and the Progress calendar counting minutes.
-- **Half-done:** Neither the session lengths nor the 2026-12-05 Progress minutes change has been checked on the phone. Open Sessions: each row should read "date · N min". A session with no length means its one-time background measurement failed. Then record a clip, open Progress and tap today; it should show minutes.
-- **Open choices:** Training days mostly look light (clips are short), so training could get lower cut-offs than 10/30 minutes. The gallery header still wraps with ⚙ alone on a row. Uploaded clips are dated by upload day. Clip lengths on the move page were offered and not taken up.
-- **Open bug:** The 2026-12-05 clip-save freeze. Waiting to hear whether it recurs now that the phone has more free space.
-- **Next:** Phone checks above, then decide on training cut-offs.
+- **Works:** Gallery (grouped Not Started → In Progress → Ready, newest first in each), status tracking, practice timer, Sessions, cutting sessions into moves, turning a practice clip into its own move ("Make new move"), backup, and the Progress calendar.
+- **Half-done, phone checks pending:** All videos now play muted. Open SoundCloud, play a clip in the app, and the music should keep going. That's untested on a phone. "Use as main" now scrolls up to show the switched video. The 2026-12-05 Progress minutes and 2026-12-09 session lengths are still unchecked on the phone too.
+- **Open bug:** Work gets erased after switching to another app and back. The likely cause is Android restarting the page. Waiting on two answers: does it come back on the gallery or on the same page, and what was being lost?
+- **Open bug:** "Use as main" may have frozen the app once; not reproduced. If a save hangs, a red message now appears within 30s. No message means the problem is video playback, not saving.
+- **Open choices:** Open the thumbnail picker automatically after Use as main / Make new move (gallery picture doesn't change otherwise). Count a practice timer stopped early. Lower training cut-offs.
+- **Next:** Phone checks above, then fix the erased-work problem for whatever is actually being lost.
 
 ## 2026-08-29 — project started
 
@@ -290,3 +291,28 @@ rather than "18:42", which reads as a clock time next to the recording's date. S
 the phone whose one-time measurement failed just show no length; not checked on the device.
 Also offered: lengths on a move page's practice clips — not built, since clips cut from a
 session were never measured and the player already shows length.
+
+## 2026-12-12 — Muted playback, clip → new move, status grouping
+
+Asked to "remove the remaining audio", the user chose muting every player over stripping
+tracks. Stripping the 42 bundled clips would have grown the repo by ~240 MB. It would also
+have needed new filenames, since phones keep `CacheFirst` copies forever. Practice clips
+already on the phone could only be re-recorded in real time. The files still carry sound;
+whether a muted player stops Android from pausing SoundCloud is unverified.
+
+"Use as main" worked fine on desktop. The likely "not working" was that the only visible
+change was a small grey label, with the switched video off-screen at the top and the
+gallery card unchanged. It now scrolls up. The reported freeze wasn't reproduced. Move-page
+writes now go through `boundedWrite` (timeout + storage diagnostics), which catches a hung
+write but not a playback stall. "Make new move" moves rather than copies the clip (user's
+choice), keeping its id so its training entry still counts. It rewrites the clip row, blob
+included, like any Dexie update.
+
+Progress already summed the timer and clip lengths, so nothing changed there.
+
+The user reported work erased after switching apps and asked whether installing the PWA
+would help. Nothing in the app resets on return, so the suspect is Android restarting the
+page. Installing likely helps only if the home-screen shortcut re-opens the start page;
+waiting on their answer.
+
+Local port 5173 was held by a process not started this session; testing used 5181.

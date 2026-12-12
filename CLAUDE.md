@@ -50,9 +50,9 @@ replaces the auto-extracted frame, written as `<clip>-still.jpg` — a new filen
 posters are runtime-cached `CacheFirst`. Posters are stored on the move row, so `seed.ts`
 re-syncs seed moves' `poster` from the index on every launch.
 
-**Gallery ordering** — `useMoves()` is the single source of sort order: `ready` moves sink
-below everything else, then newest `createdAt` first (`sortIndex` descending breaks ties
-within a seed batch). Changing a move's status is what reorders the gallery. Battle round
+**Gallery ordering** — `useMoves()` is the single source of sort order: grouped by status
+(`not_started`, then `in_progress`, then `ready`), then newest `createdAt` first (`sortIndex`
+descending breaks ties within a seed batch). Changing a move's status is what reorders the gallery. Battle round
 uses the same order. The gallery header counts moves by status.
 
 **Two kinds of video**:
@@ -61,6 +61,15 @@ uses the same order. The gallery header counts moves by status.
 - *Practice clip* — a `Blob` in the `clips` table, rendered via an object URL (`useBlobUrl`
   handles creation/revocation). Created by `ClipRecorder` (camera `MediaRecorder`, or file
   input). Camera capture needs a secure context (localhost or HTTPS).
+
+Every player in the app is `muted` (seed clips, practice clips and sessions all may carry
+sound): an audible player takes audio focus and pauses music in other apps on the phone.
+The files keep their audio; only playback is silent.
+
+A practice clip can become a move of its own ("Make new move", `moveClipToNewMove`): the
+clip row is re-pointed at a new move, keeping its id so its `clip:<id>` activity entry
+still counts. Writes on the move page go through `boundedWrite` (timeout + storage
+diagnostics in the toast), because writes there have frozen on the phone.
 
 **Sessions** — `/sessions` records or uploads long freestyles; `/session/:id` marks a
 start/end and cuts it into a new move (`media.ts` `cutSegment`: replays the range through

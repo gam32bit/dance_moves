@@ -2,7 +2,14 @@ import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BASE_URL, clipUrl, posterUrl } from '../App';
 import { storageDiagnostics } from '../db';
-import { deleteMove, updateMove, useMove, useMoves } from '../hooks/useMoves';
+import {
+  deleteMove,
+  moveClipToNewMove,
+  nextMoveName,
+  updateMove,
+  useMove,
+  useMoves,
+} from '../hooks/useMoves';
 import { addPracticeClip, useBlobUrl, useClips } from '../hooks/useClips';
 import { useDebouncedField } from '../hooks/useDebouncedField';
 import { useStalled } from '../hooks/useStalled';
@@ -17,6 +24,23 @@ import StillPicker from './StillPicker';
 
 /** Long enough for a big clip on a slow phone, short enough to not feel hung. */
 const SAVE_TIMEOUT_MS = 30_000;
+
+/**
+ * Run a write that must not hang silently: bounded by SAVE_TIMEOUT_MS, and on
+ * failure the toast says what state storage was in. The writes that have frozen
+ * on the phone can't be reproduced here, so they have to report themselves.
+ * Resolves to whether it succeeded.
+ */
+async function boundedWrite(context: string, op: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await withTimeout(SAVE_TIMEOUT_MS, op);
+    return true;
+  } catch (err) {
+    const why = await storageDiagnostics();
+    reportError(context, new Error(`${describeError(err)} (${why})`));
+    return false;
+  }
+}
 
 /** Horizontal travel, in px, before a touch counts as a swipe to the next move. */
 const SWIPE_MIN_PX = 60;
@@ -133,21 +157,32 @@ function MoveDetail({ id, moves }: { id: string | undefined; moves: Move[] | und
       return;
     }
     setSaving(true);
-    try {
-      // Bounded, so a wedged IndexedDB connection cannot leave this on
-      // "Saving…" forever with the button disabled and no error.
-      await withTimeout(SAVE_TIMEOUT_MS, () => addPracticeClip(move!.id, blob, source));
-      // Only dismiss the recorder if the clip actually made it to disk.
-      setAdding(false);
-    } catch (err) {
-      const why = await storageDiagnostics();
-      reportError(
-        'Save practice clip',
-        new Error(`${describeError(err)} (${why})`),
-      );
-    } finally {
-      setSaving(false);
-    }
+    // Bounded, so a wedged IndexedDB connection cannot leave this on
+    // "Saving…" forever with the button disabled and no error.
+    const ok = await boundedWrite('Save practice clip', () =>
+      addPracticeClip(move!.id, blob, source),
+    );
+    setSaving(false);
+    // Only dismiss the recorder if the clip actually made it to disk.
+    if (ok) setAdding(false);
+  }
+
+  async function handleUseAsMain(clipId: string) {
+    const ok = await boundedWrite('Use as main clip', () =>
+      updateMove(move!.id, { mainClipId: clipId }),
+    );
+    // The main video is at the top of the page, well above the clip list:
+    // without this the only sign anything happened is the button's label.
+    if (ok) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function handleMakeMove(clipId: string) {
+    if (!confirm(`Make this clip a new move of its own? It will leave "${move!.name}".`)) return;
+    let newId = '';
+    const ok = await boundedWrite('Make new move', async () => {
+      newId = await moveClipToNewMove(clipId, nextMoveName(moves ?? []));
+    });
+    if (ok) navigate(`/move/${newId}`);
   }
 
   async function handleSetStill(still: string) {
@@ -194,6 +229,8 @@ function MoveDetail({ id, moves }: { id: string | undefined; moves: Move[] | und
             src={heroSrc}
             controls
             playsInline
+            // Muted so playing a clip never interrupts music from another app.
+            muted
             poster={heroPoster}
             className="hero-video"
           />
@@ -268,9 +305,8 @@ function MoveDetail({ id, moves }: { id: string | undefined; moves: Move[] | und
         <ClipList
           clips={clips}
           mainClipId={mainClip?.id}
-          onUseAsMain={(clipId) =>
-            void guard('Use as main clip', () => updateMove(move.id, { mainClipId: clipId }))
-          }
+          onUseAsMain={(clipId) => void handleUseAsMain(clipId)}
+          onMakeMove={(clipId) => void handleMakeMove(clipId)}
         />
       )}
 

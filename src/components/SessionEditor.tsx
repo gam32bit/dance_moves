@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { describeError, guard, reportError } from '../errors';
 import { useBlobUrl } from '../hooks/useClips';
-import { useMoves } from '../hooks/useMoves';
+import { nextMoveName, useMoves } from '../hooks/useMoves';
 import {
   addMoveFromCut,
   deleteSession,
@@ -14,15 +14,6 @@ import { canCut, cutSegment, ensureDuration, formatTime } from '../media';
 import FavoriteButton from './FavoriteButton';
 import Modal from './Modal';
 import StillPicker from './StillPicker';
-
-/** One past the highest "Move NN", so a deleted move's number isn't reused. */
-function nextMoveName(moves: { name: string }[]): string {
-  const top = moves.reduce((max, m) => {
-    const n = /^Move (\d+)$/.exec(m.name);
-    return n ? Math.max(max, Number(n[1])) : max;
-  }, 0);
-  return `Move ${top + 1}`;
-}
 
 /** Where the move to cut usually is: near the end of the session. */
 const JUMP_BACK_SECONDS = 30;
@@ -120,6 +111,7 @@ export default function SessionEditor() {
           src={src}
           controls={!cutting}
           playsInline
+          muted
           preload="auto"
           className="hero-video"
           onLoadedMetadata={(e) =>
