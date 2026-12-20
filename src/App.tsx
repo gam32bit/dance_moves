@@ -10,6 +10,7 @@ import SessionEditor from './components/SessionEditor';
 import Progress from './components/Progress';
 import { backfillActivity, fillMissingLengths } from './hooks/useActivity';
 import { purgeOldSessions } from './hooks/useSessions';
+import { purgeOldClips } from './hooks/useClips';
 import ErrorToasts from './components/ErrorToasts';
 import type { Move } from './types';
 
@@ -35,10 +36,11 @@ export default function App() {
     void guard('Set up library', () => seedIfNeeded(BASE_URL)).finally(() =>
       setReady(true),
     );
-    // Backfill and measure first: both read the sessions the purge is about to delete.
+    // Backfill and measure first: both read the sessions and clips the purges are about to delete.
     void guard('Fill in practice history', () => backfillActivity())
       .finally(() => guard('Measure practice history', () => fillMissingLengths()))
-      .finally(() => guard('Clear old sessions', () => purgeOldSessions()));
+      .finally(() => guard('Clear old sessions', () => purgeOldSessions()))
+      .finally(() => guard('Clear old clips', () => purgeOldClips()));
   }, []);
 
   if (!ready) {

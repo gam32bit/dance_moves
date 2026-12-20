@@ -263,7 +263,9 @@ html, body {
 
 .recorder-timer { text-align: center; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
 
-.practice-timer { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.practice-timer { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.timer-chime { display: inline-flex; align-items: center; gap: 4px; }
+.timer-chime .btn:disabled { opacity: 0.3; }
 .timer-readout {
   font-variant-numeric: tabular-nums;
   font-size: 1.15rem;
@@ -376,6 +378,5 @@ html, body {
 .cal-detail { min-height: 1.5em; margin: 16px 0; }
 .cal-key { display: flex; flex-direction: column; gap: 6px; }
 .cal-key-row { display: flex; align-items: center; gap: 10px; }
-.cal-key-shades { display: inline-flex; gap: 4px; }
-.cal-key-shades .cal-dot { width: 14px; height: 14px; }
+.cal-key-scale { flex: none; width: 56px; height: 14px; border-radius: 7px; }
 .cal-key-note { margin: 4px 0 0; font-size: 0.9rem; }

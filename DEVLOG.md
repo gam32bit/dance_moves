@@ -1,14 +1,14 @@
 # Devlog
 
 ## Now
-_Updated 2026-12-12_
+_Updated 2026-12-20_
 
-- **Works:** Gallery (grouped Not Started → In Progress → Ready, newest first in each), status tracking, practice timer, Sessions, cutting sessions into moves, turning a practice clip into its own move ("Make new move"), backup, and the Progress calendar.
-- **Half-done, phone checks pending:** All videos now play muted. Open SoundCloud, play a clip in the app, and the music should keep going. That's untested on a phone. "Use as main" now scrolls up to show the switched video. The 2026-12-05 Progress minutes and 2026-12-09 session lengths are still unchecked on the phone too.
-- **Open bug:** Work gets erased after switching to another app and back. The likely cause is Android restarting the page. Waiting on two answers: does it come back on the gallery or on the same page, and what was being lost?
-- **Open bug:** "Use as main" may have frozen the app once; not reproduced. If a save hangs, a red message now appears within 30s. No message means the problem is video playback, not saving.
-- **Open choices:** Open the thumbnail picker automatically after Use as main / Make new move (gallery picture doesn't change otherwise). Count a practice timer stopped early. Lower training cut-offs.
-- **Next:** Phone checks above, then fix the erased-work problem for whatever is actually being lost.
+- **Works:** Gallery (Not Started lists oldest first; In Progress and Ready newest first), status tracking, Sessions and cutting them into moves, "Make new move", backup, and the Progress calendar. Its dots now shade light to dark relative to the busiest day of the month.
+- **New, not yet tried on the phone:** the practice stopwatch (counts up, chimes every 5 min, − / + changes it). Check: set it to 1 min, start, switch to the music app to change the song, come back. The clock should be right, the screen shouldn't lock afterwards, the next chime should sound, and note whether the chime interrupts the music.
+- **Before opening the new version on the phone:** export a backup. The first launch deletes every practice clip older than a week that isn't a main clip (or the newest clip of a move with no main), all at once.
+- **Still unchecked from earlier:** muted playback keeping SoundCloud going, "Use as main" scrolling up, Progress minutes and session lengths.
+- **Open bug:** work erased after switching apps (likely Android restarting the page). The same thing would cost a stopwatch run. Waiting on what was lost and where the app reopens.
+- **Next:** push, run the phone checks above, then decide whether the battle round timer needs the same keep-the-screen-on fix as the stopwatch.
 
 ## 2026-08-29 — project started
 
@@ -316,3 +316,36 @@ page. Installing likely helps only if the home-screen shortcut re-opens the star
 waiting on their answer.
 
 Local port 5173 was held by a process not started this session; testing used 5181.
+
+## 2026-12-20 — Relative Progress shading, oldest-first queue, clip expiry, stopwatch
+
+Progress shading is relative per colour: each colour's longest day in the month shown is
+the darkest. A single shared scale was the alternative, offered but not chosen. It would
+make battle rounds (3 min each) always pale next to long sessions. The scale is linear on
+purpose (no floor, no log), so a month with one session shows it darkest however short it
+was. That is what "relative" means here, not a bug.
+
+Not Started is now oldest first because the user treats it as a queue. In Progress and
+Ready stay newest first.
+
+Practice clips expire after 7 days, like sessions. "New move" never set a main clip, so a
+blanket "keep only the main clip" rule would have stripped user-made moves of their only
+video. A move with no main clip and no seed clip therefore keeps its newest clip. Making
+the first clip the main one was the alternative; it would have kept a stale "First idea"
+forever. Clips have no star; to keep one, make it main or its own move.
+
+The practice timer became a stopwatch because the user steps out to the music app
+mid-practice. Elapsed time comes from the wall clock. Chimes come from the 250 ms tick,
+not booked ahead on the audio clock: a hidden page's AudioContext stops counting, so a
+pre-booked chime would sound late by however long they were away. Chimes missed while
+away are skipped, not played in a burst. The browser drops the screen wake lock whenever
+the page is hidden, so the stopwatch asks again on return. `useCountdown` (battle round)
+still asks only once, so after an app switch a battle round may let the screen lock;
+untouched, since nobody asked. A run is lost if Android kills the page in the background.
+Saving the start time to survive that wasn't built: stale runs would need a cut-off, and
+the user said it didn't matter much.
+
+Testing could not hide the automation tab (a new tab leaves it "visible"), so leaving the
+app was simulated by overriding `visibilityState`, the AudioContext state and the wake
+lock's `released`. Real phone behaviour is unverified.
+

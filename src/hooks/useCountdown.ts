@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
 type Ctor = typeof AudioContext;
-const AudioCtx: Ctor | undefined =
+export const AudioCtx: Ctor | undefined =
   window.AudioContext ?? (window as unknown as { webkitAudioContext?: Ctor }).webkitAudioContext;
 
 /** Three short beeps, synthesized so the chime works offline with no bundled asset. */
-function chimeAt(ctx: AudioContext, startTime: number): OscillatorNode[] {
+export function chimeAt(ctx: AudioContext, startTime: number): OscillatorNode[] {
   return [0, 0.22, 0.44].map((offset, i) => {
     const at = startTime + offset;
     const osc = ctx.createOscillator();

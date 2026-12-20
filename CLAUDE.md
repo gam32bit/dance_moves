@@ -51,8 +51,9 @@ posters are runtime-cached `CacheFirst`. Posters are stored on the move row, so 
 re-syncs seed moves' `poster` from the index on every launch.
 
 **Gallery ordering** — `useMoves()` is the single source of sort order: grouped by status
-(`not_started`, then `in_progress`, then `ready`), then newest `createdAt` first (`sortIndex`
-descending breaks ties within a seed batch). Changing a move's status is what reorders the gallery. Battle round
+(`not_started`, then `in_progress`, then `ready`). Not Started runs oldest `createdAt` first
+(a queue), the other groups newest first; `sortIndex` breaks ties within a seed batch, in
+the same direction. Changing a move's status is what reorders the gallery. Battle round
 uses the same order. The gallery header counts moves by status.
 
 **Two kinds of video**:
@@ -60,7 +61,10 @@ uses the same order. The gallery header counts moves by status.
   as a normal static asset.
 - *Practice clip* — a `Blob` in the `clips` table, rendered via an object URL (`useBlobUrl`
   handles creation/revocation). Created by `ClipRecorder` (camera `MediaRecorder`, or file
-  input). Camera capture needs a secure context (localhost or HTTPS).
+  input). Camera capture needs a secure context (localhost or HTTPS). Purged 7 days after
+  recording (`purgeOldClips` on launch, after the session purge), except the move's main
+  clip and, for a move with no main clip and no seed clip, its newest clip — otherwise a
+  move made with "New move" (which doesn't set a main clip) would lose its only video.
 
 Every player in the app is `muted` (seed clips, practice clips and sessions all may carry
 sound): an audible player takes audio focus and pauses music in other apps on the phone.
@@ -83,14 +87,24 @@ row. All recording is video-only: the camera never takes the mic (that would pau
 music in other apps), and `cutSegment` records only the video track.
 `StillPicker` is also the move page's "Choose thumbnail".
 
+**Practice stopwatch** — `useStopwatch` reads elapsed time off the wall clock, so leaving
+the app (changing a song) doesn't lose time; only leaving the move page ends the run. It
+chimes from its 250 ms tick when elapsed passes a multiple of the interval (meta
+`practiceChimeMinutes`, default 5), skipping chimes more than 2 s late (page was hidden)
+instead of playing a burst on return. The browser drops the screen wake lock whenever the
+page is hidden, so it is re-requested on every `visibilitychange` back to visible. Battle
+round still uses `useCountdown`, whose chime `useStopwatch` shares.
+
 **Progress** — `/progress` is a month calendar with one dot per day, split into equal
 slices for training (blue), sessions (red) and battle rounds (yellow), each shaded by that
-day's minutes (under 10 / 10–29 / 30+, `MID_MINUTES`/`DARK_MINUTES` in `Progress.tsx`).
+day's minutes relative to that colour's longest day in the month shown (a continuous blend
+through the three `SHADES` in `Progress.tsx`; the key shows each colour's month maximum).
 It reads only the `activity` table, never clips or sessions, so history outlives deleted
 clips and purged sessions. Entries are written where the thing happens: `addPracticeClip`
 (move page, new-move dialog), `addSession`, `BattleRound` and the move page's
-`PracticeTimer` when the timer runs out (not when stopped); the timer logs as `kind: 'clip'`
-(training) with id `timer:…`. Each entry's `seconds` is the timer length, or for clips and
+`PracticeTimer` (a stopwatch, `useStopwatch`) when it is stopped or the move page unmounts
+mid-run, if it ran a minute or more; it logs as `kind: 'clip'` (training) with id `timer:…`.
+Each entry's `seconds` is the round length or the stopwatch's elapsed time, or for clips and
 sessions the video's length, measured by `recordLength` *after* the save returns (never
 make the save wait on it: saves run under a timeout). `fillMissingLengths` measures
 older entries once per device (and after a backup import, which also keeps lengths

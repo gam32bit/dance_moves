@@ -6,9 +6,8 @@ import type { Activity } from '../types';
 /** The note `addMoveFromCut` gives a clip cut from a session. Those count as freestyle, not training. */
 export const CUT_CLIP_NOTE = 'Cut from a session';
 
-/** Battle round and practice timer lengths. Logged entries carry these as their minutes. */
+/** Battle round length. Logged rounds carry it as their minutes. */
 export const ROUND_MS = 3 * 60 * 1000;
-export const PRACTICE_MS = 5 * 60 * 1000;
 
 // Clip and session entries are keyed by the row they came from, so the
 // one-time backfill and a backup import can re-add them without duplicates.
@@ -32,13 +31,13 @@ export async function logBattleRound(): Promise<void> {
   });
 }
 
-/** A move page's practice timer ran out: counts as training time. */
-export async function logPracticeTimer(): Promise<void> {
+/** A move page's practice stopwatch ended: counts as training time. */
+export async function logPracticeTimer(seconds: number): Promise<void> {
   await db.activity.add({
     id: `timer:${uid()}`,
     kind: 'clip',
     at: Date.now(),
-    seconds: PRACTICE_MS / 1000,
+    seconds: Math.round(seconds),
   });
 }
 

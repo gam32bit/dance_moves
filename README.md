@@ -4,10 +4,18 @@ A local-first PWA for practising and tracking dance moves. Browse your clips in 
 gallery, watch them, track each move's status (Not Started → In Progress →
 Ready), and attach new clips from each practice session. All in-app recording is video only,
 and every video plays muted (tap its speaker icon to hear it), so music playing from another
-app keeps going. The gallery groups moves Not Started, then In Progress, then Ready, newest
-first within each, and its header counts your moves by status. Each move
-has a 5-minute practice timer that chimes when the time is up. Swipe left/right on a move to step to the next/previous one in gallery
+app keeps going. The gallery groups moves Not Started, then In Progress, then Ready. Not Started
+lists the oldest first, so it works as a queue; the other two show the newest first. The
+header counts your moves by status. Each move
+has a practice stopwatch that chimes every 5 minutes (− / + changes the interval, and the
+phone remembers it); it keeps the screen on while it runs and keeps counting while you're
+in another app. Swipe left/right on a move to step to the next/previous one in gallery
 order.
+
+Practice clips delete themselves 7 days after recording (each clip shows how long it has
+left). A move's main clip is kept, and so is the newest clip of a move that has no main
+clip and no bundled video, so a move never loses its only video. Deleting clips doesn't
+change the Progress calendar.
 
 Any practice clip can replace a move's main video (**Use as main**; **Restore
 original** switches back), or become a move of its own (**Make new move**: the clip
@@ -37,10 +45,11 @@ fresh — but each round whose timer runs out counts toward Progress.
 
 **Progress** is a month calendar for staying consistent, measured in minutes. Each day
 gets a dot: blue for training (clips recorded or uploaded on a move page, counted by
-video length, plus 5 minutes for each practice timer that runs out), red for sessions
+video length, plus the time on the practice stopwatch when you stop it or leave the move; runs under a minute don't count), red for sessions
 (by video length), yellow for battle rounds that ran to the end (3 minutes each). A day
 with more than one kind is split into slices, and each colour darkens with that day's
-minutes (under 10, 10–29, 30+). Tap a day to see the time. Entries from before minutes
+minutes, relative to the month: the longest day of each colour that month is the darkest,
+and the rest are lighter in proportion. Tap a day to see the time. Entries from before minutes
 were tracked whose video is gone show as "length unknown".
 Clips cut from a session count as freestyle, not training. The history is kept
 separately, so deleting a clip or a session expiring doesn't erase its dot.

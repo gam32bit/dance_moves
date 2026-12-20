@@ -26,18 +26,30 @@ const KEY_LABELS: Record<ActivityKind, string> = {
   battle: 'Battle round',
 };
 
-/** Lightest to darkest: under 10 minutes, 10–29, 30 or more in a day. */
+/**
+ * Lightest, middle and darkest of each colour. A day's shade sits on this scale by
+ * its minutes compared with that colour's longest day in the month shown.
+ */
 const SHADES: Record<ActivityKind, [string, string, string]> = {
   clip: ['#a9c8ff', '#5b93ff', '#2557e0'],
   session: ['#ffb0b0', '#ff6363', '#d42a2a'],
   battle: ['#fff0a0', '#ffd23f', '#d99a00'],
 };
 
-const MID_MINUTES = 10;
-const DARK_MINUTES = 30;
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-const shade = (kind: ActivityKind, seconds: number) =>
-  SHADES[kind][seconds >= DARK_MINUTES * 60 ? 2 : seconds >= MID_MINUTES * 60 ? 1 : 0];
+/** Blend two hex colours; f = 0 gives a, 1 gives b. */
+function mix(a: string, b: string, f: number): string {
+  const [x, y] = [rgb(a), rgb(b)];
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * f)).join(', ')})`;
+}
+
+/** `max` is the kind's longest day this month; unknown-length days come out lightest. */
+function shade(kind: ActivityKind, seconds: number, max: number): string {
+  const t = max > 0 ? Math.min(seconds / max, 1) : 0;
+  const [light, mid, dark] = SHADES[kind];
+  return t < 0.5 ? mix(light, mid, t * 2) : mix(mid, dark, (t - 0.5) * 2);
+}
 
 /** One kind's day: total known seconds, plus entries whose length was never recorded. */
 interface Tally {
@@ -45,18 +57,19 @@ interface Tally {
   unknown: number;
 }
 type Day = Partial<Record<ActivityKind, Tally>>;
+type Maxes = Partial<Record<ActivityKind, number>>;
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
 /** One equal slice per kind done that day; a single kind is a solid dot. */
-function dotBackground(day: Day): string | undefined {
+function dotBackground(day: Day, maxes: Maxes): string | undefined {
   const present = KINDS.filter((k) => day[k]);
   if (present.length === 0) return undefined;
-  if (present.length === 1) return shade(present[0], day[present[0]]!.seconds);
+  const c = (k: ActivityKind) => shade(k, day[k]!.seconds, maxes[k] ?? 0);
+  if (present.length === 1) return c(present[0]);
   const step = 360 / present.length;
   const stops = present.map((k, i) => {
-    const c = shade(k, day[k]!.seconds);
-    return `${c} ${i * step}deg ${(i + 1) * step}deg`;
+    return `${c(k)} ${i * step}deg ${(i + 1) * step}deg`;
   });
   return `conic-gradient(${stops.join(', ')})`;
 }
@@ -89,6 +102,15 @@ export default function Progress() {
     if (a.seconds == null) tally.unknown += 1;
     else tally.seconds += a.seconds;
     byDay.set(key, day);
+  }
+
+  // Each colour's longest day this month sets the dark end of its scale.
+  const maxes: Maxes = {};
+  for (const day of byDay.values()) {
+    for (const k of KINDS) {
+      const secs = day[k]?.seconds ?? 0;
+      if (secs > (maxes[k] ?? 0)) maxes[k] = secs;
+    }
   }
 
   const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
@@ -135,7 +157,7 @@ export default function Progress() {
         {cells.map((d, i) => {
           if (!d) return <span key={i} />;
           const key = dayKey(d);
-          const bg = dotBackground(byDay.get(key) ?? {});
+          const bg = dotBackground(byDay.get(key) ?? {}, maxes);
           const cls = ['cal-day'];
           if (key === todayKey) cls.push('cal-today');
           if (key === selected) cls.push('cal-selected');
@@ -165,16 +187,19 @@ export default function Progress() {
       <div className="cal-key">
         {KINDS.map((k) => (
           <div key={k} className="cal-key-row">
-            <span className="cal-key-shades">
-              {SHADES[k].map((c) => (
-                <span key={c} className="cal-dot" style={{ background: c }} />
-              ))}
+            <span
+              className="cal-key-scale"
+              style={{ background: `linear-gradient(to right, ${SHADES[k].join(', ')})` }}
+            />
+            <span>
+              {KEY_LABELS[k]}
+              {maxes[k] ? <span className="muted"> · darkest {formatMinutes(maxes[k]!)}</span> : null}
             </span>
-            {KEY_LABELS[k]}
           </div>
         ))}
         <p className="muted cal-key-note">
-          Lighter is under {MID_MINUTES} min in a day, darker is {DARK_MINUTES} min or more.
+          Shades are relative to this month: the darkest dot of each colour is your longest
+          day of it, and the rest are lighter in proportion.
         </p>
       </div>
     </div>

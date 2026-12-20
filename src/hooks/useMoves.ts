@@ -5,19 +5,20 @@ import type { Move, MoveStatus } from '../types';
 const rank: Record<MoveStatus, number> = { not_started: 0, in_progress: 1, ready: 2 };
 
 /**
- * All moves grouped by status (Not Started, then In Progress, then Ready),
- * newest added first within each group. `sortIndex` breaks ties: a batch of
- * seed moves can share a creation time.
+ * All moves grouped by status (Not Started, then In Progress, then Ready).
+ * Not Started is a queue, oldest added first; the other two groups show the
+ * newest first. `sortIndex` breaks ties: a batch of seed moves can share a
+ * creation time.
  */
 export function useMoves(): Move[] | undefined {
   return useLiveQuery(async () => {
     const moves = await db.moves.toArray();
-    return moves.sort(
-      (a, b) =>
-        rank[a.status] - rank[b.status] ||
-        b.createdAt - a.createdAt ||
-        b.sortIndex - a.sortIndex,
-    );
+    return moves.sort((a, b) => {
+      const byStatus = rank[a.status] - rank[b.status];
+      if (byStatus) return byStatus;
+      const dir = a.status === 'not_started' ? 1 : -1;
+      return dir * (a.createdAt - b.createdAt || a.sortIndex - b.sortIndex);
+    });
   });
 }
 

@@ -305,6 +305,7 @@ function MoveDetail({ id, moves }: { id: string | undefined; moves: Move[] | und
         <ClipList
           clips={clips}
           mainClipId={mainClip?.id}
+          keepNewest={!move?.seedClip && !mainClip}
           onUseAsMain={(clipId) => void handleUseAsMain(clipId)}
           onMakeMove={(clipId) => void handleMakeMove(clipId)}
         />
