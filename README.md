@@ -6,7 +6,9 @@ Ready), and attach new clips from each practice session. All in-app recording is
 and every video plays muted (tap its speaker icon to hear it), so music playing from another
 app keeps going. The gallery groups moves Not Started, then In Progress, then Ready. Not Started
 lists the oldest first, so it works as a queue; the other two show the newest first. The
-header counts your moves by status. Each move
+counters at the top show how many moves have each status; tap one to see only those moves, and
+tap it again (or **All**) to see everything. The filter stays on while you open moves and come
+back, and clears when the app restarts. Each move
 has a practice stopwatch that chimes every 5 minutes (− / + changes the interval, and the
 phone remembers it); it keeps the screen on while it runs and keeps counting while you're
 in another app. Swipe left/right on a move to step to the next/previous one in gallery
@@ -24,7 +26,7 @@ frame-step buttons) on the main video; the frame becomes that move's gallery ima
 stored on the device, so it survives backup/import but doesn't touch the committed
 `stills/`.
 
-**Sessions** is for turning long freestyle recordings into new moves. Record (up to 30
+**Freestyle Session** is for turning long freestyle recordings into new moves. Record (up to 30
 minutes, screen kept awake) or upload a long clip from the camera app, then on its page
 **Mark start** / **Mark end** around a move idea (**Jump to last 30s** skips to where the
 good bit usually is) and **Cut move**: name it, pick a thumbnail frame, and
@@ -32,11 +34,11 @@ it lands in the gallery with the cut as its clip. Cutting replays the range in r
 time, so it needs Chrome. Sessions delete themselves 7 days after recording unless you
 star them (☆) — a starred session is kept until you delete it. Sessions are
 not part of the backup. In-app recordings use a reduced quality (about 11 MB a minute).
-The Sessions page lists each recording with its length, shows how much storage the
+The Freestyle Sessions page lists each recording with its length, shows how much storage the
 app is using, and warns past 2 GB, when it's time to delete sessions you've finished
 cutting from.
 
-**Battle round** mode is a second screen for freestyle practice: a 3-minute round
+**Battle Round** mode is a second screen for freestyle practice: a 3-minute round
 timer plus a grid of the moves you've marked Ready. Tap a move's thumbnail once
 you've worked it into the freestyle and it drops out of the grid, staying out across
 subsequent rounds so the session pushes you toward the ones you keep avoiding. "New
@@ -60,7 +62,9 @@ device. Settings shows when you last exported and how big the file was, and whet
 browser has agreed not to clear the app's data by itself. Importing opens the file first and
 compares it with what's on the phone, including anything you'd lose; nothing changes until you
 tap **Replace with this backup**. The backup includes your moves, practice clips and Progress history. If a save ever fails (storage full, evicted data), the app says so on screen
-rather than failing quietly.
+rather than failing quietly. A recording that can't be saved isn't lost: a panel stays up on every
+page with **Try again** and **Save to phone** (downloads it as a normal video) until you've dealt
+with it. It is only held while the app is open, so don't close the app before then.
 
 ## Setup
 
@@ -89,7 +93,7 @@ For GitHub Pages under a subpath, build with `VITE_BASE=/dance_moves/ npm run bu
   added later reach existing installs without bringing back deleted moves.
 - **Practice clips**: recorded in-app (`MediaRecorder`, capped at 90 seconds) or
   picked from a file, stored as `Blob`s in IndexedDB (`src/db.ts`).
-- **Offline video**: the app shell is precached; seed videos are cached automatically
-  on first play.
+- **Offline**: the app itself, thumbnails already seen and your own clips and sessions work
+  offline. The bundled videos currently need a connection.
 
 Camera recording requires a secure context — `localhost` or an HTTPS deployment.

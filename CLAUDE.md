@@ -34,7 +34,7 @@ recordings, schema v2), `sessionFavorites` (starred session ids, schema v3), `ac
 Components never touch Dexie directly for reads; they use the hooks in `src/hooks/`
 (`useMoves`, `useMove`, `useClips`) which wrap `dexie-react-hooks` `useLiveQuery`, so the UI
 re-renders automatically on any write. Mutations are exported functions from those same
-hook modules (`updateMove`, `createMove`, `addClip`, …).
+hook modules (`updateMove`, `createMove`, `addPracticeClip`, …).
 
 **Seeding** — `src/seed.ts` runs on every app mount. It fetches `public/clips/index.json`
 and creates a `moves` row for each bundled clip this device hasn't been offered yet
@@ -54,7 +54,10 @@ re-syncs seed moves' `poster` from the index on every launch.
 (`not_started`, then `in_progress`, then `ready`). Not Started runs oldest `createdAt` first
 (a queue), the other groups newest first; `sortIndex` breaks ties within a seed batch, in
 the same direction. Changing a move's status is what reorders the gallery. Battle round
-uses the same order. The gallery header counts moves by status.
+uses the same order. The counters above
+the gallery are also its filter. The choice is a module variable in `Gallery.tsx`, because
+Gallery unmounts when a move opens; it resets on launch, and counts are always totals.
+Swiping between moves ignores it.
 
 **Two kinds of video**:
 - *Seed clip* — a bundled file at `/clips/<name>.mp4`, referenced by `move.seedClip`. Served
@@ -72,7 +75,7 @@ The files keep their audio; only playback is silent.
 
 A practice clip can become a move of its own ("Make new move", `moveClipToNewMove`): the
 clip row is re-pointed at a new move, keeping its id so its `clip:<id>` activity entry
-still counts. Writes on the move page go through `boundedWrite` (timeout + storage
+still counts. The move page's other clip writes go through `boundedWrite` (timeout + storage
 diagnostics in the toast), because writes there have frozen on the phone.
 
 **Sessions** — `/sessions` records or uploads long freestyles; `/session/:id` marks a
@@ -86,6 +89,17 @@ lengths come from each session's `activity` entry (`session:<id>`), not a field 
 row. All recording is video-only: the camera never takes the mic (that would pause
 music in other apps), and `cutSegment` records only the video track.
 `StillPicker` is also the move page's "Choose thumbnail".
+
+**Saving a recording** — every new recording (move page, new-move dialog, sessions) goes through
+`saveRecording` in `src/unsaved.ts`. Until the database has it, a recording exists only in
+memory, so one that fails or takes over 15 s is held in that module, outside any component, and
+`UnsavedRecordings` (mounted in `App`) shows it on every page with Try again / Save to phone /
+Discard. A slow write is not a failure: it's still listened to, and never retried while pending.
+Build the row (`newClip`, `newSession`) before calling `saveRecording`, not inside `save`, so a
+retry writes the same ids. `beforeunload` asks first while recording or holding one, which also
+stops the reload the app does itself after a release. A recording still dies if Android kills the
+app. `describeError` goes by error name through Dexie's `inner`, because a full disk doesn't
+arrive as a `DOMException`.
 
 **Practice stopwatch** — `useStopwatch` reads elapsed time off the wall clock, so leaving
 the app (changing a song) doesn't lose time; only leaving the move page ends the run. It
@@ -110,15 +124,29 @@ make the save wait on it: saves run under a timeout). `fillMissingLengths` measu
 older entries once per device (and after a backup import, which also keeps lengths
 already on the device); entries whose video was already gone stay length-unknown and
 show as a lightest-shade dot. Clips cut from a
-session use plain `addClip` and are not logged — they are freestyle. A new way to add a
+session go through `addMoveFromCut` and are not logged — they are freestyle. A new way to add a
 training clip or session must log too, or it won't show. `backfillActivity` seeds the
 log once per device from existing clips and sessions, recognising cut clips by their
 note `CUT_CLIP_NOTE`; changing that string breaks the exclusion for older clips.
 
+**Look** — after 2000s electro-dance flyers (Vertifight, Tecktonik): true black, hot magenta,
+poster lettering, and one shared slant, `--lean`. All artwork is original (the site is
+public), so don't copy those brands' logos. Colours are tokens at the top of `styles.css`:
+violet, cyan and pink are the three statuses wherever a status shows, `--danger` is orange-red so
+it can't be read as the pink, and Progress keeps its own blue/red/yellow. A screen's main action
+is `.btn-primary`, black on white with a raised magenta edge, and square: slanted buttons read as
+headings, so the lean is for the filter, status picker and badges; the
+gallery has two, for the two ways to practise, while Progress and New Move each look different
+on purpose. Squada One
+(bundled) is for headings, buttons, move names and clocks; notes and body text use the system
+font. Its digits have uneven widths, so running clocks must go through `Readout.tsx`.
+
 **PWA / offline** — configured in `vite.config.ts` via `vite-plugin-pwa` (`generateSW`). The
 app shell is precached; `/clips/*.mp4` are deliberately excluded and instead runtime-cached
-(`CacheFirst`, cache name `clip-videos`), so a clip is available offline once it has been
-played.
+(`CacheFirst`, cache name `clip-videos`), meant to
+make a clip available offline once played. It doesn't: `<video>` sends Range requests, the server
+answers 206, and the rule only caches 200, so nothing is ever stored (found 2026-12-26, not fixed;
+it needs the whole file fetched separately, plus `rangeRequests`).
 
 **Routing** — `HashRouter`: `/` (`Gallery`), `/move/:id` (`MoveDetail`), `/battle`,
 `/sessions`, `/session/:id`, `/progress`.

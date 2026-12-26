@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatBytes, storageDiagnostics, storageEstimate } from '../db';
-import { describeError, guard, reportError, withTimeout } from '../errors';
-import { addSession, deleteSession, retentionLabel, useSessionList } from '../hooks/useSessions';
+import { formatBytes, storageEstimate } from '../db';
+import { guard } from '../errors';
+import {
+  addSession,
+  deleteSession,
+  newSession,
+  retentionLabel,
+  useSessionList,
+} from '../hooks/useSessions';
 import { formatMinutes } from '../media';
+import { saveRecording } from '../unsaved';
 import ClipRecorder from './ClipRecorder';
 import FavoriteButton from './FavoriteButton';
 import Modal from './Modal';
 
 /** A long freestyle can run a while; this stops one left recording in a bag. */
 const SESSION_MAX_SECONDS = 30 * 60;
-
-/** Writing a several-hundred-MB recording to disk takes longer than a short clip. */
-const SAVE_TIMEOUT_MS = 120_000;
 
 /**
  * Sessions are only a source to cut from, so they don't need full quality.
@@ -50,15 +54,11 @@ export default function Sessions() {
   async function handleCapture(blob: Blob, source: 'recorded' | 'uploaded') {
     if (blob.size === 0) return;
     setSaving(true);
-    try {
-      await withTimeout(SAVE_TIMEOUT_MS, () => addSession(blob, source));
-      setAdding(false);
-    } catch (err) {
-      const why = await storageDiagnostics();
-      reportError('Save session', new Error(`${describeError(err)} (${why})`));
-    } finally {
-      setSaving(false);
-    }
+    const session = newSession(blob, source);
+    // Saved, or held by UnsavedRecordings: either way this dialog is finished with it.
+    await saveRecording({ what: 'freestyle session', blob, save: () => addSession(session) });
+    setSaving(false);
+    setAdding(false);
   }
 
   return (
@@ -68,7 +68,7 @@ export default function Sessions() {
         <button className="btn btn-primary" onClick={() => setAdding(true)}>+ New session</button>
       </header>
 
-      <h1 className="page-title">Sessions</h1>
+      <h1 className="page-title">Freestyle Sessions</h1>
       <p className="muted">
         Record a long freestyle, then cut the moves you like out of it into the gallery.
         Sessions delete themselves after 7 days unless you star them.

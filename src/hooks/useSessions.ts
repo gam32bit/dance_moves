@@ -1,9 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid } from '../db';
-import type { Session } from '../types';
+import type { Clip, Session } from '../types';
 import { createMove, updateMove } from './useMoves';
-import { addClip } from './useClips';
-import { CUT_CLIP_NOTE, recordLength, sessionActivity } from './useActivity';
+import { recordLength, sessionActivity } from './useActivity';
 
 /** Sessions delete themselves this long after they were recorded. */
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -49,22 +48,18 @@ export function useSession(id: string | undefined): Session | null | undefined {
   );
 }
 
-export async function addSession(blob: Blob, source: Session['source']): Promise<string> {
-  const id = uid();
-  const recordedAt = Date.now();
+/** A session row for a new recording. Made once, before the first try at saving it, so a retry writes the same row. */
+export function newSession(blob: Blob, source: Session['source']): Session {
+  return { id: uid(), blob, mime: blob.type || 'video/mp4', recordedAt: Date.now(), source };
+}
+
+export async function addSession(session: Session): Promise<void> {
   // Logged with the session, since the session itself is deleted after a week.
   await db.transaction('rw', db.sessions, db.activity, async () => {
-    await db.sessions.add({
-      id,
-      blob,
-      mime: blob.type || 'video/mp4',
-      recordedAt,
-      source,
-    });
-    await db.activity.put(sessionActivity(id, recordedAt));
+    await db.sessions.put(session);
+    await db.activity.put(sessionActivity(session.id, session.recordedAt));
   });
-  recordLength(`session:${id}`, blob);
-  return id;
+  recordLength(`session:${session.id}`, session.blob);
 }
 
 export async function deleteSession(id: string): Promise<void> {
@@ -109,15 +104,17 @@ export function retentionLabel(recordedAt: number, favorite: boolean): string {
 }
 
 /**
- * Turn a clip cut from a session into a gallery move: the cut becomes the
- * move's main clip and the picked frame its thumbnail. One transaction, so a
- * failure can't leave a move with no video.
+ * Turn a clip cut from a session into a gallery move (with the id in
+ * `clip.moveId`): the cut becomes the move's main clip and the picked frame its
+ * thumbnail. One transaction, so a failure can't leave a move with no video.
+ * Does nothing if the move is already there: a save that timed out may have
+ * finished before the user tried again.
  */
-export async function addMoveFromCut(name: string, blob: Blob, still: string): Promise<string> {
-  return db.transaction('rw', db.moves, db.clips, async () => {
-    const moveId = await createMove(name);
-    const clipId = await addClip(moveId, blob, 'recorded', CUT_CLIP_NOTE);
-    await updateMove(moveId, { mainClipId: clipId, still });
-    return moveId;
+export async function addMoveFromCut(name: string, clip: Clip, still: string): Promise<void> {
+  await db.transaction('rw', db.moves, db.clips, async () => {
+    if (await db.moves.get(clip.moveId)) return;
+    await createMove(name, clip.moveId);
+    await db.clips.put(clip);
+    await updateMove(clip.moveId, { mainClipId: clip.id, still });
   });
 }

@@ -1,14 +1,14 @@
 # Devlog
 
 ## Now
-_Updated 2026-12-20_
+_Updated 2026-12-26_
 
-- **Works:** Gallery (Not Started lists oldest first; In Progress and Ready newest first), status tracking, Sessions and cutting them into moves, "Make new move", backup, and the Progress calendar. Its dots now shade light to dark relative to the busiest day of the month.
-- **New, not yet tried on the phone:** the practice stopwatch (counts up, chimes every 5 min, − / + changes it). Check: set it to 1 min, start, switch to the music app to change the song, come back. The clock should be right, the screen shouldn't lock afterwards, the next chime should sound, and note whether the chime interrupts the music.
-- **Before opening the new version on the phone:** export a backup. The first launch deletes every practice clip older than a week that isn't a main clip (or the newest clip of a move with no main), all at once.
-- **Still unchecked from earlier:** muted playback keeping SoundCloud going, "Use as main" scrolling up, Progress minutes and session lengths.
-- **Open bug:** work erased after switching apps (likely Android restarting the page). The same thing would cost a stopwatch run. Waiting on what was lost and where the app reopens.
-- **Next:** push, run the phone checks above, then decide whether the battle round timer needs the same keep-the-screen-on fix as the stopwatch.
+- **Works:** the gallery with tap-to-filter counters, status tracking, freestyle sessions and cutting them into moves, battle rounds, backup and restore, and the Progress calendar, all in the new black and magenta look.
+- **New, only tested on the computer:** a recording that fails to save, or takes over 15 seconds, is now kept in a panel with Try again and Save to phone. On the phone, just check that one practice clip and one short session save normally.
+- **Still unchecked on the phone:** the new look and home-screen icon, and from earlier the practice stopwatch across an app switch, and whether muted playback leaves SoundCloud playing.
+- **Open bugs:** "Loading…" stays forever if storage is stuck when the app opens. Bundled clips don't play offline. The app reloads itself a few seconds after opening when there's a new release, which stops a running stopwatch. Closing the recorder saves instead of cancelling, and a stray tap outside it ends a session.
+- **Waiting on the user:** should Upload on a move be able to pick an existing video? It opens the camera now, so a rescued clip can only come back in through Freestyle Session.
+- **Next:** the endless "Loading…", then the offline clips (save each clip when first opened is the suggested way).
 
 ## 2026-08-29 — project started
 
@@ -349,3 +349,25 @@ Testing could not hide the automation tab (a new tab leaves it "visible"), so le
 app was simulated by overriding `visibilityState`, the AudioContext state and the wake
 lock's `released`. Real phone behaviour is unverified.
 
+## 2026-12-26 — Review, electro restyle, and recordings that survive a failed save
+
+**Review.** Going through the app in a scripted browser turned up things reading the code
+hadn't. The offline rule for bundled clips has never worked: video players ask for part of a
+file, the server answers 206, and the cache rule only keeps 200s. The service worker also
+reloads the page by itself after a release. The 2026-12-12 entry says nothing in the app
+resets on return, so that is a second suspect for "work erased after switching apps", not a
+proven one. Moving to Supabase or Firebase was considered and turned down: one person, one
+phone, must work offline, nearly all of it video (Supabase's free 1 GB is about four long
+sessions; Firebase file storage needs the paid plan). It would become worth it for a second
+device or automatic backup, and then only for names, notes, statuses and history.
+
+**Lost recordings.** Retry alone wasn't enough, because a stuck database only recovers with a
+reload and a reload wipes anything in memory. Hence Save to phone, and holding the recording
+outside the page so Back or a swipe can't drop it. A slow save is deliberately not treated as
+failed: the write often still finishes, and retrying it would only queue behind the stuck one.
+Saving to disk in pieces while recording, which would also survive Android closing the app,
+was not built. The cause of the original freeze is still unknown.
+
+**Look.** Slanted main buttons were tried twice, white and then magenta, and read as headings
+both times; the slant was the problem, not the colour. White on magenta and pink on black were
+both hard to read at button size. Bright pink buttons were passed over because pink means Ready.

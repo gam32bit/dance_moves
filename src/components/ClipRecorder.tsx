@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { warnBeforeLeaving } from '../unsaved';
 
 /** Practice clips are short by design; this stops a forgotten recording. */
 const DEFAULT_MAX_SECONDS = 90;
@@ -71,6 +72,9 @@ export default function ClipRecorder({
     }, 250);
     return () => clearInterval(t);
   }, [recording, maxSeconds]);
+
+  // Reloading mid-recording would lose it.
+  useEffect(() => (recording ? warnBeforeLeaving() : undefined), [recording]);
 
   // The screen going to sleep stops the camera mid-recording. Best-effort.
   useEffect(() => {

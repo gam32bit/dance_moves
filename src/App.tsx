@@ -12,6 +12,7 @@ import { backfillActivity, fillMissingLengths } from './hooks/useActivity';
 import { purgeOldSessions } from './hooks/useSessions';
 import { purgeOldClips } from './hooks/useClips';
 import ErrorToasts from './components/ErrorToasts';
+import UnsavedRecordings from './components/UnsavedRecordings';
 import type { Move } from './types';
 
 export const BASE_URL = import.meta.env.BASE_URL;
@@ -57,7 +58,10 @@ export default function App() {
         <Route path="/session/:id" element={<SessionEditor />} />
         <Route path="/progress" element={<Progress />} />
       </Routes>
-      <ErrorToasts />
+      <div className="toasts">
+        <UnsavedRecordings />
+        <ErrorToasts />
+      </div>
     </>
   );
 }

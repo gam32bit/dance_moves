@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid } from '../db';
 import type { Clip } from '../types';
 import { clipActivity, recordLength } from './useActivity';
+import { createMove } from './useMoves';
 
 export function useClips(moveId: string | undefined): Clip[] | undefined {
   return useLiveQuery(
@@ -49,39 +50,39 @@ export async function purgeOldClips(): Promise<void> {
   });
 }
 
-export async function addClip(
-  moveId: string,
-  blob: Blob,
-  source: Clip['source'],
-  note = '',
-): Promise<string> {
-  const id = uid();
-  await db.clips.add({
-    id,
+/** A clip row for a new recording. Made once, before the first try at saving it, so a retry writes the same row. */
+export function newClip(moveId: string, blob: Blob, source: Clip['source'], note = ''): Clip {
+  return {
+    id: uid(),
     moveId,
     blob,
     mime: blob.type || 'video/mp4',
     note,
     recordedAt: Date.now(),
     source,
-  });
-  return id;
+  };
 }
 
 /** A clip made on a move page: saved and logged as training on the Progress page, together. */
-export async function addPracticeClip(
-  moveId: string,
-  blob: Blob,
-  source: Clip['source'],
-  note = '',
-): Promise<string> {
-  const id = await db.transaction('rw', db.clips, db.activity, async () => {
-    const id = await addClip(moveId, blob, source, note);
-    await db.activity.put(clipActivity(id, Date.now()));
-    return id;
+export async function addPracticeClip(clip: Clip): Promise<void> {
+  await db.transaction('rw', db.moves, db.clips, db.activity, async () => {
+    if (!(await db.moves.get(clip.moveId))) {
+      throw new Error('That move has been deleted, so there’s nowhere to put this clip. Save it to your phone instead.');
+    }
+    await db.clips.put(clip);
+    await db.activity.put(clipActivity(clip.id, clip.recordedAt));
   });
-  recordLength(`clip:${id}`, blob);
-  return id;
+  recordLength(`clip:${clip.id}`, clip.blob);
+}
+
+/** A new move (with the id in `clip.moveId`) and its first clip. All or nothing, so a failure leaves no empty move. */
+export async function addMoveWithClip(name: string, clip: Clip): Promise<void> {
+  await db.transaction('rw', db.moves, db.clips, db.activity, async () => {
+    await createMove(name, clip.moveId);
+    await db.clips.put(clip);
+    await db.activity.put(clipActivity(clip.id, clip.recordedAt));
+  });
+  recordLength(`clip:${clip.id}`, clip.blob);
 }
 
 export async function updateClip(id: string, patch: Partial<Clip>): Promise<void> {

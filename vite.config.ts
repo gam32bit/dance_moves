@@ -16,8 +16,8 @@ export default defineConfig({
         name: 'Dance Moves',
         short_name: 'Dance Moves',
         description: 'Practice and track your dance moves',
-        theme_color: '#151019',
-        background_color: '#151019',
+        theme_color: '#000000',
+        background_color: '#000000',
         display: 'standalone',
         orientation: 'portrait',
         icons: [
@@ -28,7 +28,7 @@ export default defineConfig({
       },
       workbox: {
         // App shell only. Videos are large and cached on demand at runtime.
-        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2,webp}'],
         globIgnores: ['**/clips/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/clips\//],

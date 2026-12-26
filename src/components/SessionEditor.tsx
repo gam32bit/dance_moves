@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { describeError, guard, reportError } from '../errors';
-import { useBlobUrl } from '../hooks/useClips';
+import { uid } from '../db';
+import { describeError, guard, reportError, withTimeout } from '../errors';
+import { CUT_CLIP_NOTE } from '../hooks/useActivity';
+import { newClip, useBlobUrl } from '../hooks/useClips';
 import { nextMoveName, useMoves } from '../hooks/useMoves';
 import {
   addMoveFromCut,
@@ -17,6 +19,9 @@ import StillPicker from './StillPicker';
 
 /** Where the move to cut usually is: near the end of the session. */
 const JUMP_BACK_SECONDS = 30;
+
+/** A cut is short, and the session is still there to cut again. */
+const SAVE_TIMEOUT_MS = 30_000;
 
 interface Cut {
   blob: Blob;
@@ -202,13 +207,15 @@ function CutDialog({
   const url = useBlobUrl(cut.blob);
   const [name, setName] = useState(cut.name);
   const [saving, setSaving] = useState(false);
+  // Kept across tries, so trying again after a timeout can't add the move twice.
+  const [clip] = useState(() => newClip(uid(), cut.blob, 'recorded', CUT_CLIP_NOTE));
 
   async function save(still: string) {
     setSaving(true);
     try {
       const finalName = name.trim() || cut.name;
-      const moveId = await addMoveFromCut(finalName, cut.blob, still);
-      onAdded(moveId, finalName);
+      await withTimeout(SAVE_TIMEOUT_MS, () => addMoveFromCut(finalName, clip, still));
+      onAdded(clip.moveId, finalName);
     } catch (err) {
       reportError('Add move', err);
       setSaving(false);

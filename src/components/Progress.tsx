@@ -22,8 +22,8 @@ const COUNT_LABELS: Record<ActivityKind, [string, string]> = {
 
 const KEY_LABELS: Record<ActivityKind, string> = {
   clip: 'Training (clips + practice timer)',
-  session: 'Session',
-  battle: 'Battle round',
+  session: 'Freestyle Session',
+  battle: 'Battle Round',
 };
 
 /**

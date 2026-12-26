@@ -34,9 +34,8 @@ export async function updateMove(id: string, patch: Partial<Move>): Promise<void
   await db.moves.update(id, patch);
 }
 
-export async function createMove(name: string): Promise<string> {
+export async function createMove(name: string, id: string = uid()): Promise<string> {
   const max = await db.moves.orderBy('sortIndex').last();
-  const id = uid();
   await db.moves.add({
     id,
     name: name.trim() || 'New Move',

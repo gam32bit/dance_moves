@@ -13,7 +13,7 @@ export default function StatusPicker({
         <button
           key={s}
           type="button"
-          className={s === value ? 'seg seg-active' : 'seg'}
+          className={s === value ? `seg seg-active seg-${s}` : 'seg'}
           onClick={() => onChange(s)}
         >
           {STATUS_LABELS[s]}

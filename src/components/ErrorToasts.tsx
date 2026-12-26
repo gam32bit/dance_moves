@@ -17,10 +17,8 @@ export default function ErrorToasts() {
     [],
   );
 
-  if (errors.length === 0) return null;
-
   return (
-    <div className="toasts" role="alert" aria-live="assertive">
+    <div className="toast-group" role="alert" aria-live="assertive">
       {errors.map((e) => (
         <div key={e.id} className="toast">
           <div className="toast-body">

@@ -22,20 +22,25 @@ export function onAppError(fn: Listener): () => void {
   };
 }
 
-/** Turn an unknown thrown value into something worth showing a human. */
+const KNOWN_ERRORS: Record<string, string> = {
+  QuotaExceededError:
+    'Storage is full. Delete sessions or practice clips you don’t need to free some space.',
+  NotFoundError: 'A stored video could not be read — it may have been evicted by the browser.',
+  InvalidStateError: 'The database connection was closed. Reload the app.',
+  DatabaseClosedError: 'The database connection was closed. Reload the app.',
+};
+
+/**
+ * Turn an unknown thrown value into something worth showing a human. Goes by
+ * name, not class: Dexie rethrows the browser's errors as its own, and a full
+ * disk can arrive as an AbortError with the real cause in `inner`.
+ */
 export function describeError(err: unknown): string {
-  if (err instanceof DOMException) {
-    switch (err.name) {
-      case 'QuotaExceededError':
-        return 'Device storage is full. Delete some practice clips to free space.';
-      case 'NotFoundError':
-        return 'A stored video could not be read — it may have been evicted by the browser.';
-      case 'InvalidStateError':
-        return 'The database connection was closed. Reload the app.';
-      default:
-        return `${err.name}: ${err.message}`;
-    }
+  for (let e = err; e instanceof Object; e = (e as { inner?: unknown }).inner) {
+    const known = KNOWN_ERRORS[(e as { name?: string }).name ?? ''];
+    if (known) return known;
   }
+  if (err instanceof DOMException) return `${err.name}: ${err.message}`;
   if (err instanceof Error) return err.message || err.name;
   return String(err);
 }

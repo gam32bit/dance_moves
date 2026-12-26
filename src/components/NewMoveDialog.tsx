@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { uid } from '../db';
+import { guard } from '../errors';
 import { createMove } from '../hooks/useMoves';
-import { addPracticeClip } from '../hooks/useClips';
+import { addMoveWithClip, newClip } from '../hooks/useClips';
+import { saveRecording } from '../unsaved';
 import ClipRecorder from './ClipRecorder';
 import Modal from './Modal';
 
@@ -11,16 +14,25 @@ export default function NewMoveDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
 
   async function handleCapture(blob: Blob, source: 'recorded' | 'uploaded') {
+    if (blob.size === 0) return;
     setSaving(true);
-    const id = await createMove(name);
-    await addPracticeClip(id, blob, source, 'First idea');
+    const id = uid();
+    const clip = newClip(id, blob, source, 'First idea');
+    const saved = await saveRecording({
+      what: `new move${name.trim() ? ` “${name.trim()}”` : ''}`,
+      blob,
+      save: () => addMoveWithClip(name, clip),
+    });
+    // If it wasn't saved, UnsavedRecordings has it, and there's no move to open yet.
     onClose();
-    navigate(`/move/${id}`);
+    if (saved) navigate(`/move/${id}`);
   }
 
   async function createWithoutClip() {
     setSaving(true);
-    const id = await createMove(name);
+    const id = await guard('Create move', () => createMove(name));
+    setSaving(false);
+    if (!id) return;
     onClose();
     navigate(`/move/${id}`);
   }
@@ -37,7 +49,7 @@ export default function NewMoveDialog({ onClose }: { onClose: () => void }) {
         />
       </label>
       <p className="muted">Add a first clip of the idea, or skip and add one later.</p>
-      <ClipRecorder onCapture={handleCapture} />
+      <ClipRecorder onCapture={handleCapture} saving={saving} />
       <button className="btn btn-ghost" onClick={createWithoutClip} disabled={saving}>
         Create without a clip
       </button>

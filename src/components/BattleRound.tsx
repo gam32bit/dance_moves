@@ -7,6 +7,7 @@ import { formatCountdown, useCountdown } from '../hooks/useCountdown';
 import { ROUND_MS, logBattleRound } from '../hooks/useActivity';
 import { guard } from '../errors';
 import type { Move } from '../types';
+import Readout from './Readout';
 
 function MoveTile({
   move,
@@ -75,9 +76,10 @@ export default function BattleRound() {
       </header>
 
       <div className="battle-timer">
-        <span className={running ? 'round-readout timer-running' : 'round-readout'}>
-          {done ? 'Time!' : formatCountdown(remaining)}
-        </span>
+        <Readout
+          className={`round-readout${running ? ' timer-running' : done ? ' round-done' : ''}`}
+          text={done ? 'Time!' : formatCountdown(remaining)}
+        />
         {running ? (
           <button className="btn" onClick={cancel}>
             Stop

@@ -10,11 +10,12 @@ import {
   useMove,
   useMoves,
 } from '../hooks/useMoves';
-import { addPracticeClip, useBlobUrl, useClips } from '../hooks/useClips';
+import { addPracticeClip, newClip, useBlobUrl, useClips } from '../hooks/useClips';
 import { useDebouncedField } from '../hooks/useDebouncedField';
 import { useStalled } from '../hooks/useStalled';
 import { describeError, guard, reportError, withTimeout } from '../errors';
 import type { Move, MoveStatus } from '../types';
+import { saveRecording } from '../unsaved';
 import StatusPicker from './StatusPicker';
 import ClipList from './ClipList';
 import ClipRecorder from './ClipRecorder';
@@ -22,7 +23,7 @@ import Modal from './Modal';
 import PracticeTimer from './PracticeTimer';
 import StillPicker from './StillPicker';
 
-/** Long enough for a big clip on a slow phone, short enough to not feel hung. */
+/** Long enough for a slow phone, short enough to not feel hung. */
 const SAVE_TIMEOUT_MS = 30_000;
 
 /**
@@ -157,14 +158,15 @@ function MoveDetail({ id, moves }: { id: string | undefined; moves: Move[] | und
       return;
     }
     setSaving(true);
-    // Bounded, so a wedged IndexedDB connection cannot leave this on
-    // "Saving…" forever with the button disabled and no error.
-    const ok = await boundedWrite('Save practice clip', () =>
-      addPracticeClip(move!.id, blob, source),
-    );
+    const clip = newClip(move!.id, blob, source);
+    // Saved, or held by UnsavedRecordings: either way this dialog is finished with it.
+    await saveRecording({
+      what: `practice clip for “${move!.name}”`,
+      blob,
+      save: () => addPracticeClip(clip),
+    });
     setSaving(false);
-    // Only dismiss the recorder if the clip actually made it to disk.
-    if (ok) setAdding(false);
+    setAdding(false);
   }
 
   async function handleUseAsMain(clipId: string) {

@@ -3,6 +3,7 @@ import { getMeta, setMeta } from '../db';
 import { formatElapsed, useStopwatch } from '../hooks/useStopwatch';
 import { logPracticeTimer } from '../hooks/useActivity';
 import { guard } from '../errors';
+import Readout from './Readout';
 
 /** Shorter runs (a stray tap) aren't logged on the Progress page. */
 const MIN_LOGGED_MS = 60_000;
@@ -25,9 +26,10 @@ export default function PracticeTimer() {
 
   return (
     <div className="practice-timer">
-      <span className={running ? 'timer-readout timer-running' : 'timer-readout'}>
-        {formatElapsed(elapsed)}
-      </span>
+      <Readout
+        className={running ? 'timer-readout timer-running' : 'timer-readout'}
+        text={formatElapsed(elapsed)}
+      />
       {running ? (
         <button className="btn btn-sm" onClick={stop}>
           Stop
