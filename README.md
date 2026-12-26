@@ -56,7 +56,10 @@ separately, so deleting a clip or a session expiring doesn't erase its dot.
 
 All data lives in the browser (IndexedDB) on the device — no server, works offline
 once installed. Use **Settings → Export backup** regularly; import it to move to a new
-device. The backup includes your moves, practice clips and Progress history. If a save ever fails (storage full, evicted data), the app says so on screen
+device. Settings shows when you last exported and how big the file was, and whether the
+browser has agreed not to clear the app's data by itself. Importing opens the file first and
+compares it with what's on the phone, including anything you'd lose; nothing changes until you
+tap **Replace with this backup**. The backup includes your moves, practice clips and Progress history. If a save ever fails (storage full, evicted data), the app says so on screen
 rather than failing quietly.
 
 ## Setup

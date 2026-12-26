@@ -327,6 +327,11 @@ html, body {
 .still-nudge .btn { min-width: 44px; }
 .still-time { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
 
+/* settings */
+.settings-head { font-size: 1rem; margin: 6px 0 0; }
+.protect-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); }
+.protect-dot.on { background: #4caf7d; }
+
 /* sessions */
 .page-title { font-size: 1.4rem; margin: 0 0 4px; }
 .storage-warning { color: var(--danger); border: 1px solid var(--danger); border-radius: var(--radius); padding: 8px 12px; }

@@ -126,8 +126,20 @@ Hash routing is intentional so the app works when opened from `file://` or a sta
 without server rewrites.
 
 **Backup** — `src/backup.ts` export/import a single JSON file (clip blobs base64-encoded,
-plus the `activity` log). Import replaces moves and clips but merges the log; an older
-backup without `activity` gets entries rebuilt from its clips.
+plus the `activity` log). Import is two steps on purpose: `readBackup` opens and checks the
+file, `compareWithDevice` counts what would be lost, and only the user's yes calls
+`restoreBackup`, which replaces moves and clips but merges the log; an older
+backup without `activity` gets entries rebuilt from its clips. The last export's time and size
+are in `meta.lastBackup` (after a restore, the restored file's own date). A file is read back as
+one string, so one past `MAX_RESTORE_BYTES` can be written but not opened; Settings says so.
+Clips over a week old are purged on the reload after a restore, like on any launch.
+Bundled moves get a new id per install, so compare them by `seedClip`, never by id alone. A
+backup carries `seededClips`, and a restore sets it back, so bundled clips added after the
+backup was made are offered again instead of vanishing.
+
+**Storage protection**: `App.tsx` asks for persistent storage on every launch and ignores the
+answer; `useStorageProtection` (`hooks/useBackupStatus.ts`) reads it back for Settings. The
+grant is per web address, so it is shared with the workout tracker on `gam32bit.github.io`.
 This is the only way to move data between devices, since storage is local-only.
 
 `import.meta.env.BASE_URL` (re-exported as `BASE_URL` from `src/App.tsx`) must be prefixed

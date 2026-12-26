@@ -7,7 +7,7 @@ import type { ClipIndexEntry, Move } from './types';
  * back if the user deleted the move. Explicit rather than "whatever moves exist
  * now", which can't tell a deleted seed move from a new one.
  */
-const FIRST_BATCH = [
+export const FIRST_BATCH = [
   'IMG_3758.mp4', 'IMG_3759.mp4', 'IMG_3768.mp4', 'IMG_3769.mp4', 'IMG_3770.mp4',
   'IMG_3771.mp4', 'IMG_3772.mp4', 'IMG_3773.mp4', 'IMG_3774.mp4', 'IMG_3775.mp4',
   'IMG_3776.mp4', 'IMG_3777.mp4', 'IMG_3778.mp4', 'IMG_3779.mp4', 'IMG_3780.mp4',
